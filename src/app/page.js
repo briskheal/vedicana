@@ -263,10 +263,10 @@ export default async function Home() {
                   className={`p-6 rounded-2xl border transition-all duration-300 group flex flex-col items-center text-center hover:shadow-lg hover:-translate-y-1 ${isDynamic ? style.bg : cat.bgColor}`}
                 >
                   {/* Icon/Photo Container */}
-                  <div className={`w-14 h-14 bg-white flex items-center justify-center mb-5 transform group-hover:scale-110 transition-transform duration-300 shadow-sm overflow-hidden ${shapeClass} ${isDynamic ? 'p-1 border border-gray-100' : cat.iconColor}`}>
+                  <div className={`w-14 h-14 bg-white flex items-center justify-center mb-5 transform group-hover:scale-110 transition-transform duration-300 shadow-sm overflow-hidden ${shapeClass} ${isDynamic ? 'border border-gray-100' : cat.iconColor}`}>
                     {isDynamic ? (
                       <div className="relative w-full h-full">
-                        <Image src={cat.image} alt={cat.name} fill sizes="56px" className="object-contain" />
+                        <Image src={cat.image} alt={cat.name} fill sizes="56px" className="object-cover" />
                       </div>
                     ) : (
                       cat.svg

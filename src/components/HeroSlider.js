@@ -86,7 +86,7 @@ export default function HeroSlider({ slides = [] }) {
 
   return (
     <section
-      className="relative overflow-hidden w-full aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.4/1] bg-gray-950 select-none touch-pan-y"
+      className="relative overflow-hidden w-full aspect-[16/9] md:aspect-[2/1] bg-gray-950 select-none touch-pan-y"
       onTouchStart={(e) => handlePointerStart(e.touches[0].clientX)}
       onTouchEnd={(e) => handlePointerEnd(e.changedTouches[0].clientX)}
       onMouseDown={(e) => handlePointerStart(e.clientX)}

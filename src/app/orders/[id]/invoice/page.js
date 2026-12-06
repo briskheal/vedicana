@@ -6,6 +6,7 @@ import PrintInvoiceButton from '../../../../components/PrintInvoiceButton.js';
 import fs from 'fs';
 import path from 'path';
 import { Op } from 'sequelize';
+import { getSiteSettings, getLogoConfig } from '../../../../lib/siteSettings.js';
 
 const { Order, OrderItem, Product, User } = models;
 
@@ -44,45 +45,13 @@ export default async function InvoicePage({ params }) {
     }
   });
   
-  // Load organization settings config from JSON
-  const configPath = path.join(process.cwd(), 'public/settings_config.json');
-  let companySettings = {
-    company_name: 'VediCana Organics',
-    company_address: 'Plot No. 120, GIDC Industrial Estate, Makarpura, Vadodara - 390010, Gujarat, India',
-    company_phone: '+91 94372 72884',
-    company_email: 'support@vedicana.com',
-    company_gst: '24AAAAA0000A1Z5',
-    marketed_by: 'VediCana Wellness Pvt. Ltd.',
-    marketing_office_addr: 'Vraj Raj Complex, Ambamata-Temple Road, Karelibaug, Vadodara-390018, Gujarat, India',
-    invoice_prefix: 'INV-2026-',
-    invoice_start_no: 1001
-  };
-
-  if (fs.existsSync(configPath)) {
-    try {
-      const data = fs.readFileSync(configPath, 'utf-8');
-      companySettings = { ...companySettings, ...JSON.parse(data) };
-    } catch (e) {
-      console.error('Error reading settings config:', e);
-    }
-  }
+  const companySettings = await getSiteSettings();
 
   // Load brand logo exists status & logo height
-  const logoPath = path.join(process.cwd(), 'public', 'logo.webp');
-  const hasLogo = fs.existsSync(logoPath);
-
-  const logoConfigPath = path.join(process.cwd(), 'public/logo_config.json');
-  let logoHeight = 48; // default
-  if (fs.existsSync(logoConfigPath)) {
-    try {
-      const config = JSON.parse(fs.readFileSync(logoConfigPath, 'utf8'));
-      if (config.height) {
-        logoHeight = Number(config.height);
-      }
-    } catch (e) {
-      console.error('Failed to parse logo height config:', e);
-    }
-  }
+  const logoConfig = await getLogoConfig();
+  const hasLogo = logoConfig.exists;
+  const logoUrl = logoConfig.url || '/logo.webp';
+  const logoHeight = logoConfig.height;
   
   // Format User database address if exists
   let userDbAddress = '';
@@ -311,7 +280,7 @@ export default async function InvoicePage({ params }) {
           <div>
             {hasLogo ? (
               <img 
-                src="/logo.webp" 
+                src={logoUrl} 
                 alt={companySettings.company_name} 
                 style={{ height: `${logoHeight}px` }} 
                 className="w-auto object-contain max-h-[64px] mb-1 print-logo print:max-h-[40px]"

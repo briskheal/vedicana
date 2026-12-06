@@ -1,3 +1,4 @@
+import { getSiteSettings, getLogoConfig } from '../lib/siteSettings.js';
 import "./globals.css";
 import { Lato, Cardo } from 'next/font/google';
 import { Suspense } from 'react';
@@ -91,22 +92,10 @@ export const viewport = {
 export default async function RootLayout({ children }) {
 
   // Check if store logo exists & retrieve height settings config
-  const logoPath = path.join(process.cwd(), 'public', 'logo.webp');
-  let logoExists = false;
-  try {
-    await fs.promises.access(logoPath);
-    logoExists = true;
-  } catch (e) {}
-
-  const logoConfigPath = path.join(process.cwd(), 'public', 'logo_config.json');
-  let logoHeight = 48; // default fallback (48px)
-  try {
-    const data = await fs.promises.readFile(logoConfigPath, 'utf8');
-    const config = JSON.parse(data);
-    if (config.height) {
-      logoHeight = Number(config.height);
-    }
-  } catch (e) {}
+  const logoConfig = await getLogoConfig();
+  const logoExists = logoConfig.exists;
+  const logoUrl = logoConfig.url || '/logo.webp';
+  const logoHeight = logoConfig.height;
 
   // Retrieve social config settings
   const socialConfigPath = path.join(process.cwd(), 'public', 'social_config.json');
@@ -125,22 +114,7 @@ export default async function RootLayout({ children }) {
   } catch (e) {}
 
   // Retrieve settings config for company details
-  const settingsConfigPath = path.join(process.cwd(), 'public', 'settings_config.json');
-  let companyDetails = {
-    company_name: 'VediCana Organics',
-    company_address: 'Vraj Raj Complex, Ambamata-Temple Road, Karelibaug, Vadodara-390018, Gujarat, India',
-    company_phone: '+91 8249169354 | +91 8878923337',
-    company_email: 'info@vedicana.com',
-    company_gst: '',
-    sweden_office: '',
-    ga_id: '',
-    fb_pixel_id: ''
-  };
-  try {
-    const data = await fs.promises.readFile(settingsConfigPath, 'utf8');
-    const config = JSON.parse(data);
-    companyDetails = { ...companyDetails, ...config };
-  } catch (e) {}
+  const companyDetails = await getSiteSettings();
 
   let discoverPages = [];
   let categories = [];
@@ -277,7 +251,7 @@ export default async function RootLayout({ children }) {
                     <Link href="/" className="flex items-center">
                       {logoExists ? (
                         <Image 
-                          src="/logo.webp" 
+                          src={logoUrl} 
                           alt="VediCana" 
                           width={240}
                           height={logoHeight}
@@ -377,7 +351,7 @@ export default async function RootLayout({ children }) {
                     <h2 className="text-3xl font-serif text-white mb-2 flex items-center">
                       {logoExists ? (
                         <Image 
-                          src="/logo.webp" 
+                          src={logoUrl} 
                           alt="VediCana" 
                           width={240}
                           height={logoHeight}

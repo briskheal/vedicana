@@ -73,6 +73,7 @@ export default function AdminSettings() {
 
   // Logo config states
   const [logoExists, setLogoExists] = useState(false);
+  const [logoPath, setLogoPath] = useState('/logo.webp');
   const [logoHeight, setLogoHeight] = useState(48);
   const [uploadingLogo, setUploadingLogo] = useState(false);
   const [deletingLogo, setDeletingLogo] = useState(false);
@@ -153,6 +154,9 @@ export default function AdminSettings() {
       if (logoRes.ok) {
         const logoData = await logoRes.json();
         setLogoExists(logoData.exists);
+        if (logoData.path) {
+          setLogoPath(logoData.path);
+        }
         if (logoData.height) {
           setLogoHeight(Number(logoData.height));
         }
@@ -422,12 +426,14 @@ export default function AdminSettings() {
       const res = await fetch('/api/admin/logo', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ image: base64WebP })
+        body: JSON.stringify({ image: base64WebP, height: logoHeight })
       });
       if (!res.ok) throw new Error('Failed to upload logo image file.');
+      const data = await res.json();
       setLogoExists(true);
+      if (data.path) setLogoPath(data.path);
       setCacheBuster(Date.now());
-      alert('Logo uploaded successfully!');
+      alert('Logo uploaded and saved to database successfully!');
     } catch (err) {
       console.error(err);
       setError(err.message || 'Error occurred during logo file upload.');
@@ -1335,7 +1341,8 @@ export default function AdminSettings() {
                           disabled={saving}
                           className="w-full bg-vedicana-green hover:bg-emerald-700 text-white font-bold text-xs py-2 rounded uppercase tracking-wider transition-all flex items-center justify-center gap-1 cursor-pointer shadow-md disabled:opacity-50"
                         >
-                          Update Dimensions
+                          <Save size={12} />
+                          Save Logo & Dimensions
                         </button>
                       </div>
 
@@ -1367,7 +1374,7 @@ export default function AdminSettings() {
                         <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest block">Header (Light Viewport)</span>
                         <div className="bg-white p-4 rounded border border-slate-200 flex items-center justify-center overflow-hidden" style={{ minHeight: '100px' }}>
                           <img 
-                            src={`/logo.webp?t=${cacheBuster}`} 
+                            src={`${logoPath}?t=${cacheBuster}`} 
                             alt="Logo Header Viewport" 
                             style={{ height: `${logoHeight}px` }}
                             className="max-w-full object-contain"
@@ -1379,7 +1386,7 @@ export default function AdminSettings() {
                         <span className="text-[10px] text-slate-500 font-bold uppercase tracking-widest block">Footer (Dark Viewport)</span>
                         <div className="bg-black p-4 rounded border border-slate-950 flex items-center justify-center overflow-hidden" style={{ minHeight: '100px' }}>
                           <img 
-                            src={`/logo.webp?t=${cacheBuster}`} 
+                            src={`${logoPath}?t=${cacheBuster}`} 
                             alt="Logo Footer Viewport" 
                             style={{ height: `${logoHeight}px` }}
                             className="max-w-full object-contain invert brightness-0"

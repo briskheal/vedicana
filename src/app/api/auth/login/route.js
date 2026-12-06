@@ -6,6 +6,7 @@ import fs from 'fs';
 import path from 'path';
 import { checkRateLimit } from '../../../../lib/rateLimit.js';
 import { verifyRecaptcha } from '../../../../lib/recaptcha.js';
+import { getSiteSettings } from '../../../../lib/siteSettings.js';
 
 export async function POST(request) {
   try {
@@ -29,13 +30,9 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Missing email or password' }, { status: 400 });
     }
 
-    // Direct Admin Config Credentials Sync (settings_config.json or ENV fallback)
+    // Direct Admin Config Credentials Sync (PostgreSQL settings or ENV fallback)
     try {
-      const configPath = path.join(process.cwd(), 'public/settings_config.json');
-      let settingsConfig = {};
-      if (fs.existsSync(configPath)) {
-        settingsConfig = JSON.parse(fs.readFileSync(configPath, 'utf-8'));
-      }
+      const settingsConfig = await getSiteSettings();
       
       const adminEmail = (settingsConfig.admin_email || process.env.ADMIN_ID || 'admin@vedicana.com').toLowerCase().trim();
       const adminPassword = settingsConfig.admin_password || process.env.ADMIN_PASSWORD || 'VedicanaOrganics@1306';

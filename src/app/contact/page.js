@@ -1,26 +1,13 @@
 import React from 'react';
 import ContactFormSection from './ContactFormSection';
 import { MapPin, Phone, Mail, Clock, Sparkles } from 'lucide-react';
-import fs from 'fs';
-import path from 'path';
+import { getSiteSettings } from '../../lib/siteSettings.js';
+
+export const dynamic = 'force-dynamic';
 
 export default async function ContactPage() {
   // Read company details from admin settings (same source as footer)
-  const settingsConfigPath = path.join(process.cwd(), 'public', 'settings_config.json');
-  let companyDetails = {
-    company_name: 'VediCana Organics',
-    company_address: 'Vraj Raj Complex, Ambamata-Temple Road, Karelibaug, Vadodara-390018, Gujarat, India',
-    company_phone: '+91 8249169354 | +91 8878923337',
-    company_email: 'info@vedicana.com',
-  };
-  if (fs.existsSync(settingsConfigPath)) {
-    try {
-      const config = JSON.parse(fs.readFileSync(settingsConfigPath, 'utf8'));
-      companyDetails = { ...companyDetails, ...config };
-    } catch (e) {
-      console.error('Failed to parse settings config:', e);
-    }
-  }
+  const companyDetails = await getSiteSettings();
 
   return (
     <div className="bg-[#fbfcfa] min-h-screen pb-24 font-sans antialiased">

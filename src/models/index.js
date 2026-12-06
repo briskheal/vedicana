@@ -22,6 +22,7 @@ import StoredImage from './StoredImage.js';
 import Mantra from './Mantra.js';
 import Wishlist from './Wishlist.js';
 import AbandonedCart from './AbandonedCart.js';
+import SiteSetting from './SiteSetting.js';
 
 // Relationships
 Product.hasMany(Review, { foreignKey: 'productId', onDelete: 'CASCADE' });
@@ -59,7 +60,8 @@ const models = {
   StoredImage,
   Mantra,
   Wishlist,
-  AbandonedCart
+  AbandonedCart,
+  SiteSetting
 };
 
 export { sequelize };

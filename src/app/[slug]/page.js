@@ -5,8 +5,7 @@ import SafeHtmlRenderer from '../../components/SafeHtmlRenderer.js';
 import ChakraWheel from '../../components/ChakraWheel.js';
 import ChakraReadingWheel from '../../components/ChakraReadingWheel.js';
 import MantraPlayer from '../../components/MantraPlayer.js';
-import fs from 'fs';
-import path from 'path';
+import { getSiteSettings } from '../../lib/siteSettings.js';
 
 export const revalidate = 3600;
 
@@ -25,18 +24,7 @@ export default async function DynamicDiscoverPage({ params }) {
 
   if (!pageData) {
     if (slug === 'terms-conditions') {
-      const configPath = path.join(process.cwd(), 'public/settings_config.json');
-      let companySettings = {
-        terms_conditions: '1. All sales of Ayurvedic formulations are final.\n2. Any manufacturing defect claims must be filed within 7 days of delivery.\n3. Product efficacy may vary depending on individual Prakriti.'
-      };
-      if (fs.existsSync(configPath)) {
-        try {
-          const fileData = fs.readFileSync(configPath, 'utf-8');
-          companySettings = { ...companySettings, ...JSON.parse(fileData) };
-        } catch (e) {
-          console.error(e);
-        }
-      }
+      const companySettings = await getSiteSettings();
       title = 'Terms and Conditions';
       const rawTerms = companySettings.terms_conditions || '';
       // Format as paragraphs

@@ -6,6 +6,7 @@ import Razorpay from 'razorpay';
 import fs from 'fs';
 import path from 'path';
 import models from '../../../models/index.js';
+import { getSiteSettings } from '../../../lib/siteSettings.js';
 
 const { Order, OrderItem, Product, Coupon, User } = models;
 
@@ -200,12 +201,9 @@ export async function POST(request) {
     let loyaltyMaxRedeemPercent = 15;
     let loyaltyMinOrderValue = 399;
     try {
-      const cfgPath = path.join(process.cwd(), 'public/settings_config.json');
-      if (fs.existsSync(cfgPath)) {
-        const cfg = JSON.parse(fs.readFileSync(cfgPath, 'utf-8'));
-        if (cfg.loyalty_max_redeem_percent !== undefined) loyaltyMaxRedeemPercent = Number(cfg.loyalty_max_redeem_percent);
-        if (cfg.loyalty_min_order_value !== undefined) loyaltyMinOrderValue = Number(cfg.loyalty_min_order_value);
-      }
+      const cfg = await getSiteSettings();
+      if (cfg.loyalty_max_redeem_percent !== undefined) loyaltyMaxRedeemPercent = Number(cfg.loyalty_max_redeem_percent);
+      if (cfg.loyalty_min_order_value !== undefined) loyaltyMinOrderValue = Number(cfg.loyalty_min_order_value);
     } catch(e) {}
 
     let pointsDiscount = 0;

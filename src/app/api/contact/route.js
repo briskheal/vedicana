@@ -6,6 +6,7 @@ import path from 'path';
 import models from '../../../models/index.js';
 import { checkRateLimit } from '../../../lib/rateLimit.js';
 import { verifyRecaptcha } from '../../../lib/recaptcha.js';
+import { getSiteSettings } from '../../../lib/siteSettings.js';
 
 const { ContactMessage } = models;
 
@@ -174,17 +175,15 @@ export async function POST(request) {
       return NextResponse.json({ error: 'Invalid email address.' }, { status: 400 });
     }
 
-    // Load settings from config to get company email and address
+    // Load settings from PostgreSQL to get company email and address
     let companyEmail = 'info@vedicana.com';
     let companyAddress = 'Vadodara, India';
     try {
-      const settingsPath = path.join(process.cwd(), 'public', 'settings_config.json');
-      const settingsData = await fs.readFile(settingsPath, 'utf8');
-      const settings = JSON.parse(settingsData);
+      const settings = await getSiteSettings();
       companyEmail = settings.company_email || companyEmail;
       companyAddress = settings.company_address || companyAddress;
     } catch (err) {
-      console.error('Failed to load settings_config.json for contact form:', err);
+      console.error('Failed to load settings for contact form:', err);
     }
 
     // Send both emails in parallel

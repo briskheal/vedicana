@@ -11,8 +11,8 @@ import HeroSlide from '../models/HeroSlide.js';
 import Certification from '../models/Certification.js';
 import NewsletterForm from '../components/NewsletterForm';
 
-// Cache page at Edge for 1 hour to reduce Fast Origin Transfer
-export const revalidate = 3600;
+// Render dynamically per request so Coolify builds never bake empty DB fallbacks
+export const dynamic = 'force-dynamic';
 
 const homeCategories = [
   {

@@ -3,8 +3,8 @@ import Product from '../../models/Product.js';
 import Category from '../../models/Category.js';
 import ShopClientGrid from '../../components/ShopClientGrid';
 
-// Cache for 1 hour — this page now renders as static HTML
-export const revalidate = 3600;
+// Render dynamically per request so Coolify builds never bake empty DB fallbacks
+export const dynamic = 'force-dynamic';
 
 export default async function Shop() {
   // Fetch ALL active products and categories once at build/revalidation time

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import models from '../../../../../models/index.js';
 
 const { Product } = models;
@@ -71,6 +72,11 @@ export async function PUT(request, { params }) {
     });
 
     const updatedProduct = await Product.findByPk(id);
+    revalidatePath('/');
+    revalidatePath('/shop');
+    if (updatedProduct?.slug) {
+      revalidatePath(`/shop/${updatedProduct.slug}`);
+    }
     return NextResponse.json(updatedProduct);
   } catch (error) {
     console.error('[API Admin Product Item] PUT Error:', error);
@@ -88,8 +94,14 @@ export async function DELETE(request, { params }) {
       return NextResponse.json({ error: 'Product not found' }, { status: 404 });
     }
 
+    const deletedSlug = product.slug;
     // Cascading is handled at Sequelize level (deletes OrderItems/Reviews references)
     await Product.destroy({ where: { id } });
+    revalidatePath('/');
+    revalidatePath('/shop');
+    if (deletedSlug) {
+      revalidatePath(`/shop/${deletedSlug}`);
+    }
     return NextResponse.json({ message: 'Product deleted successfully' });
   } catch (error) {
     console.error('[API Admin Product Item] DELETE Error:', error);

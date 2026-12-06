@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import models from '../../../../models/index.js';
 
 const { Product, Category } = models;
@@ -76,6 +77,10 @@ export async function POST(request) {
       gallery: gallery || null,
       categoryId: incomingCategoryId ? parseInt(incomingCategoryId, 10) : null
     });
+
+    revalidatePath('/');
+    revalidatePath('/shop');
+    revalidatePath(`/shop/${newProduct.slug}`);
 
     return NextResponse.json(newProduct, { status: 201 });
   } catch (error) {

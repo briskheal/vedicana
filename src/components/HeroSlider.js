@@ -1,6 +1,5 @@
 "use client";
-import React, { useState, useEffect } from 'react';
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 
@@ -30,6 +29,8 @@ const defaultSlides = [
 export default function HeroSlider({ slides = [] }) {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [animating, setAnimating] = useState(false);
+  const dragStartX = useRef(null);
+  const didSwipe = useRef(false);
 
   // Fallback if prop slides list is empty
   const activeSlides = slides && slides.length > 0 ? slides : defaultSlides;
@@ -64,8 +65,40 @@ export default function HeroSlider({ slides = [] }) {
     setTimeout(() => setAnimating(false), 800);
   };
 
+  const handlePointerStart = (clientX) => {
+    dragStartX.current = clientX;
+    didSwipe.current = false;
+  };
+
+  const handlePointerEnd = (clientX) => {
+    if (dragStartX.current === null) return;
+    const deltaX = clientX - dragStartX.current;
+    dragStartX.current = null;
+    if (Math.abs(deltaX) > 40) {
+      didSwipe.current = true;
+      if (deltaX < 0) {
+        handleNext();
+      } else {
+        handlePrev();
+      }
+    }
+  };
+
   return (
-    <section className="relative overflow-hidden w-full aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.4/1] bg-gray-950">
+    <section
+      className="relative overflow-hidden w-full aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.4/1] bg-gray-950 select-none touch-pan-y"
+      onTouchStart={(e) => handlePointerStart(e.touches[0].clientX)}
+      onTouchEnd={(e) => handlePointerEnd(e.changedTouches[0].clientX)}
+      onMouseDown={(e) => handlePointerStart(e.clientX)}
+      onMouseUp={(e) => handlePointerEnd(e.clientX)}
+      onClickCapture={(e) => {
+        if (didSwipe.current) {
+          e.preventDefault();
+          e.stopPropagation();
+          didSwipe.current = false;
+        }
+      }}
+    >
       
       {/* Slides */}
       {activeSlides.map((slide, index) => {
@@ -112,26 +145,6 @@ export default function HeroSlider({ slides = [] }) {
           </div>
         );
       })}
-
-      {/* Navigation Arrows (Only show if > 1 slide) */}
-      {activeSlides.length > 1 && (
-        <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 flex justify-between px-4 md:px-8 z-30 pointer-events-none">
-          <button 
-            onClick={handlePrev}
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-slate-900/40 backdrop-blur-md hover:bg-vedicana-gold text-white flex items-center justify-center transition-all pointer-events-auto border border-white/10 shadow-lg hover:scale-105 active:scale-95 cursor-pointer"
-            aria-label="Previous Slide"
-          >
-            <ChevronLeft className="w-5 h-5 md:w-6 md:h-6" />
-          </button>
-          <button 
-            onClick={handleNext}
-            className="w-10 h-10 md:w-12 md:h-12 rounded-full bg-slate-900/40 backdrop-blur-md hover:bg-vedicana-gold text-white flex items-center justify-center transition-all pointer-events-auto border border-white/10 shadow-lg hover:scale-105 active:scale-95 cursor-pointer"
-            aria-label="Next Slide"
-          >
-            <ChevronRight className="w-5 h-5 md:w-6 md:h-6" />
-          </button>
-        </div>
-      )}
 
       {/* Dots Navigator (Only show if > 1 slide) */}
       {activeSlides.length > 1 && (

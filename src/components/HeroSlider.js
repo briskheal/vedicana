@@ -86,7 +86,7 @@ export default function HeroSlider({ slides = [] }) {
 
   return (
     <section
-      className="relative overflow-hidden w-full aspect-[16/9] md:aspect-[21/9] lg:aspect-[2.4/1] bg-gray-950 select-none touch-pan-y"
+      className="relative overflow-hidden w-full aspect-[2.4/1] bg-gray-950 select-none touch-pan-y"
       onTouchStart={(e) => handlePointerStart(e.touches[0].clientX)}
       onTouchEnd={(e) => handlePointerEnd(e.changedTouches[0].clientX)}
       onMouseDown={(e) => handlePointerStart(e.clientX)}
@@ -121,7 +121,7 @@ export default function HeroSlider({ slides = [] }) {
                   fill
                   priority={index === 0}
                   sizes="100vw"
-                  className="object-cover object-right"
+                  className="object-contain object-center"
                 />
               </Link>
 
@@ -129,11 +129,11 @@ export default function HeroSlider({ slides = [] }) {
               {isActive && (
                 <>
                   {/* Button at the bottom center */}
-                  <div className="absolute bottom-12 md:bottom-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+                  <div className="absolute bottom-7 sm:bottom-11 md:bottom-16 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
                     <div className="pointer-events-auto">
                       <Link 
                         href={slide.link || '/shop'}
-                        className="inline-flex items-center justify-center bg-vedicana-green/90 hover:bg-emerald-700 backdrop-blur-sm text-white font-bold text-[10px] md:text-xs uppercase tracking-wider px-6 py-3 rounded-full shadow-lg transition-transform hover:-translate-y-0.5 hover:shadow-xl"
+                        className="inline-flex items-center justify-center bg-vedicana-green/90 hover:bg-emerald-700 backdrop-blur-sm text-white font-bold text-[9px] sm:text-[10px] md:text-xs uppercase tracking-wider px-3.5 py-1.5 sm:px-5 sm:py-2.5 md:px-6 md:py-3 rounded-full shadow-lg transition-transform hover:-translate-y-0.5 hover:shadow-xl"
                       >
                         Explore Now
                       </Link>
@@ -148,7 +148,7 @@ export default function HeroSlider({ slides = [] }) {
 
       {/* Dots Navigator (Only show if > 1 slide) */}
       {activeSlides.length > 1 && (
-        <div className="absolute bottom-4 md:bottom-8 left-1/2 -translate-x-1/2 flex space-x-3.5 z-30">
+        <div className="absolute bottom-2 sm:bottom-4 md:bottom-8 left-1/2 -translate-x-1/2 flex space-x-2 sm:space-x-3.5 z-30">
           {activeSlides.map((_, index) => (
             <button
               key={index}

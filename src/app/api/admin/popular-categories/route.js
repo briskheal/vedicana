@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import PopularCategory from '../../../../models/PopularCategory.js';
 
 export async function GET() {
@@ -31,6 +32,7 @@ export async function POST(req) {
       description: description || ''
     });
 
+    revalidatePath('/');
     return NextResponse.json(item);
   } catch (error) {
     console.error('[API Popular Categories] Create error:', error);

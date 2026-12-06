@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { revalidatePath } from 'next/cache';
 import PopularCategory from '../../../../../models/PopularCategory.js';
 
 export async function DELETE(req, { params }) {
@@ -10,6 +11,7 @@ export async function DELETE(req, { params }) {
     }
 
     await item.destroy();
+    revalidatePath('/');
     return NextResponse.json({ success: true });
   } catch (error) {
     console.error('[API Popular Categories DELETE] Error:', error);
@@ -46,6 +48,7 @@ export async function PUT(req, { params }) {
     }
 
     await item.update(updateData);
+    revalidatePath('/');
     return NextResponse.json(item);
   } catch (error) {
     console.error('[API Popular Categories PUT] Error:', error);

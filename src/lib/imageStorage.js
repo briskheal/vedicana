@@ -12,7 +12,7 @@ export async function saveUploadedImage(file, { prefix = 'img', maxWidth = 1200,
   const buffer = Buffer.from(bytes);
 
   const compressedBuffer = await sharp(buffer)
-    .resize({ width: maxWidth, withoutEnlargement: true })
+    .resize({ width: maxWidth, height: maxWidth, fit: 'inside', withoutEnlargement: true })
     .webp({ quality })
     .toBuffer();
 

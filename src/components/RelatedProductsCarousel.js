@@ -111,7 +111,7 @@ export default function RelatedProductsCarousel({ products = [] }) {
                       alt={relProduct.title}
                       fill
                       sizes="(max-width: 640px) 280px, 310px"
-                      className="object-cover transform group-hover:scale-103 transition-transform duration-500"
+                      className="object-contain p-4 transform group-hover:scale-103 transition-transform duration-500"
                     />
                   </Link>
                   {relProduct.sale_price && (
@@ -152,7 +152,7 @@ export default function RelatedProductsCarousel({ products = [] }) {
                     alt={relProduct.title}
                     fill
                     sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 25vw"
-                    className="object-cover transform group-hover:scale-103 transition-transform duration-500"
+                    className="object-contain p-4 transform group-hover:scale-103 transition-transform duration-500"
                   />
                 </Link>
                 {relProduct.sale_price && (

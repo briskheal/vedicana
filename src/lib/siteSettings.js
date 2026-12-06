@@ -43,6 +43,8 @@ export const getDefaultSettings = () => ({
   bank_static_qr_image: '',
   bank_upi_provider: 'all',
   authorized_signature: '',
+  invoice_footer_line1: '',
+  invoice_footer_line2: 'This is a computer-generated Tax Invoice and does not require a physical signature.',
   ga_id: '',
   fb_pixel_id: '',
   loyalty_spin_coins: 25,

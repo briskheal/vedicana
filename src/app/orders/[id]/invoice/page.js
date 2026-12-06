@@ -276,138 +276,138 @@ export default async function InvoicePage({ params }) {
       <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 print-card print:shadow-none print:border-0 print:border-none print:p-0 print-single-page">
         
         {/* Invoice Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-150 pb-2.5 print:pb-1.5 print:gap-1">
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-300 pb-3 print:pb-2 print:gap-2">
           <div>
             {hasLogo ? (
               <img 
                 src={logoUrl} 
                 alt={companySettings.company_name} 
-                style={{ height: `${logoHeight}px` }} 
-                className="w-auto object-contain max-h-[64px] mb-1 print-logo print:max-h-[40px]"
+                style={{ height: `${Math.max(logoHeight, 56)}px` }} 
+                className="w-auto object-contain max-h-[80px] mb-1.5 print-logo print:max-h-[58px] contrast-125 saturate-110"
               />
             ) : (
-              <h1 className="text-2xl font-serif text-vedicana-green font-bold tracking-tight print:text-lg">
+              <h1 className="text-2xl font-serif text-vedicana-green font-bold tracking-tight print:text-xl">
                 {companySettings.company_name}
               </h1>
             )}
-            <div className="text-[11px] text-gray-500 mt-1 space-y-0.5 leading-tight font-sans print:text-[10px] print:space-y-0">
-              <p>Corporate Office: {companySettings.company_address}</p>
+            <div className="text-xs text-gray-800 mt-1 space-y-0.5 leading-snug font-sans print:text-[11px] print:space-y-0.5">
+              <p><span className="font-semibold text-gray-900">Corporate Office:</span> {companySettings.company_address}</p>
               {companySettings.marketed_by && (
-                <p><span className="font-semibold text-gray-700">Marketed By:</span> {companySettings.marketed_by}</p>
+                <p><span className="font-semibold text-gray-900">Marketed By:</span> {companySettings.marketed_by}</p>
               )}
               {companySettings.marketing_office_addr && (
-                <p><span className="font-semibold text-gray-700">Marketing Office:</span> {companySettings.marketing_office_addr}</p>
+                <p><span className="font-semibold text-gray-900">Marketing Office:</span> {companySettings.marketing_office_addr}</p>
               )}
-              <p>Email: {companySettings.company_email} | Phone: {companySettings.company_phone}</p>
+              <p><span className="font-semibold text-gray-900">Email:</span> {companySettings.company_email} | <span className="font-semibold text-gray-900">Phone:</span> {companySettings.company_phone}</p>
               {companySettings.company_gst && (
-                <p className="font-semibold text-gray-700 mt-0.5">GSTIN: {companySettings.company_gst} (Tax Invoice)</p>
+                <p className="font-bold text-gray-900 mt-0.5">GSTIN: {companySettings.company_gst} (Tax Invoice)</p>
               )}
             </div>
           </div>
           
-          <div className="text-left sm:text-right font-sans print:text-[10px]">
-            <h2 className="text-lg font-bold text-gray-800 uppercase tracking-wide print:text-sm print:mb-0.5">TAX INVOICE</h2>
-            <div className="text-xs mt-1 space-y-0.5 print:text-[10px] print:space-y-0 print:mt-0">
-              <p className="text-gray-500">Invoice Number: <span className="font-mono text-gray-800 font-bold">{companySettings.invoice_prefix || 'INV-2026-'}{(() => {
+          <div className="text-left sm:text-right font-sans print:text-[11px]">
+            <h2 className="text-xl font-extrabold text-gray-950 uppercase tracking-wide print:text-base print:mb-0.5">TAX INVOICE</h2>
+            <div className="text-xs mt-1 space-y-0.5 print:text-[11px] print:space-y-0.5 print:mt-0.5">
+              <p className="text-gray-700">Invoice Number: <span className="font-mono text-gray-950 font-bold">{companySettings.invoice_prefix || 'INV-2026-'}{(() => {
                 const startNo = companySettings.invoice_start_no !== undefined ? Number(companySettings.invoice_start_no) : 1001;
                 return startNo === 0 ? orderSeqNumber : startNo + orderSeqNumber - 1;
               })()}</span></p>
-              <p className="text-gray-500">Invoice Date: <span className="text-gray-800">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span></p>
-              <p className="text-gray-500">Place of Supply: <span className="text-gray-800 font-semibold">{billingState}</span></p>
-              <p className="text-gray-500">Payment Status: <span className={`uppercase font-bold text-[10px] ${order.paymentStatus === 'paid' ? 'text-emerald-600' : 'text-amber-600'}`}>{order.paymentStatus}</span></p>
+              <p className="text-gray-700">Invoice Date: <span className="text-gray-950 font-medium">{new Date(order.createdAt).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })}</span></p>
+              <p className="text-gray-700">Place of Supply: <span className="text-gray-950 font-semibold">{billingState}</span></p>
+              <p className="text-gray-700">Payment Status: <span className={`uppercase font-bold text-[11px] ${order.paymentStatus === 'paid' ? 'text-emerald-700' : 'text-amber-700'}`}>{order.paymentStatus}</span></p>
             </div>
           </div>
         </div>
 
         {/* Billing & Shipping Blocks */}
-        <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-4 py-2.5 print:py-1.5 print:gap-2 border-b border-gray-150 font-sans print:text-[10px]">
+        <div className="grid grid-cols-1 md:grid-cols-3 print:grid-cols-3 gap-4 py-3 print:py-2 print:gap-2.5 border-b border-gray-300 font-sans print:text-[11px]">
           <div>
-            <h3 className="text-[10px] print:text-[9px] uppercase tracking-wider text-gray-400 font-bold mb-1">Billing Address</h3>
-            <p className="font-bold text-gray-800 text-xs">{billing.name}</p>
-            {billing.company && <p className="text-[10px] text-gray-500 font-semibold leading-tight">Company: {billing.company}</p>}
-            <p className="text-[11px] text-gray-600 mt-0.5 leading-tight">{billing.address || 'N/A'}</p>
-            {billing.city && <p className="text-[11px] text-gray-600 mt-0.5">{billing.city}, {billing.state} - {billing.pincode}</p>}
-            <p className="text-[11px] text-gray-700 mt-1 font-semibold">Phone: {billing.phone}</p>
-            <p className="text-[9px] text-gray-500 font-light">Email: {billing.email}</p>
+            <h3 className="text-[11px] print:text-[10px] uppercase tracking-wider text-gray-700 font-bold mb-1">Billing Address</h3>
+            <p className="font-bold text-gray-950 text-sm print:text-xs">{billing.name}</p>
+            {billing.company && <p className="text-xs text-gray-800 font-semibold leading-tight">Company: {billing.company}</p>}
+            <p className="text-xs print:text-[11px] text-gray-800 mt-0.5 leading-snug">{billing.address || 'N/A'}</p>
+            {billing.city && <p className="text-xs print:text-[11px] text-gray-800 mt-0.5">{billing.city}, {billing.state} - {billing.pincode}</p>}
+            <p className="text-xs print:text-[11px] text-gray-900 mt-1 font-semibold">Phone: {billing.phone}</p>
+            <p className="text-[11px] print:text-[10px] text-gray-800">Email: {billing.email}</p>
           </div>
 
           <div>
-            <h3 className="text-[10px] print:text-[9px] uppercase tracking-wider text-gray-400 font-bold mb-1">Shipping Address</h3>
-            <p className="font-bold text-gray-800 text-xs">{shipping.name}</p>
-            {shipping.company && <p className="text-[10px] text-gray-500 font-semibold leading-tight">Company: {shipping.company}</p>}
-            <p className="text-[11px] text-gray-600 mt-0.5 leading-tight">{shipping.address || 'N/A'}</p>
-            {shipping.city && <p className="text-[11px] text-gray-600 mt-0.5">{shipping.city}, {shipping.state} - {shipping.pincode}</p>}
-            <p className="text-[11px] text-gray-700 mt-1 font-semibold">Phone: {shipping.phone}</p>
+            <h3 className="text-[11px] print:text-[10px] uppercase tracking-wider text-gray-700 font-bold mb-1">Shipping Address</h3>
+            <p className="font-bold text-gray-950 text-sm print:text-xs">{shipping.name}</p>
+            {shipping.company && <p className="text-xs text-gray-800 font-semibold leading-tight">Company: {shipping.company}</p>}
+            <p className="text-xs print:text-[11px] text-gray-800 mt-0.5 leading-snug">{shipping.address || 'N/A'}</p>
+            {shipping.city && <p className="text-xs print:text-[11px] text-gray-800 mt-0.5">{shipping.city}, {shipping.state} - {shipping.pincode}</p>}
+            <p className="text-xs print:text-[11px] text-gray-900 mt-1 font-semibold">Phone: {shipping.phone}</p>
           </div>
           
-          <div className="bg-gray-50/50 p-3 print:p-2 rounded-lg border border-gray-100 flex flex-col justify-between">
+          <div className="bg-gray-50 p-3 print:p-2 rounded-lg border border-gray-200 flex flex-col justify-between">
             <div>
-              <h3 className="text-[10px] print:text-[9px] uppercase tracking-wider text-gray-400 font-bold mb-1">Checkout Method</h3>
-              <p className="text-xs font-semibold text-gray-800 capitalize">{order.paymentMethod === 'razorpay' ? 'Razorpay Gateway (Prepaid)' : 'Cash on Delivery (COD)'}</p>
+              <h3 className="text-[11px] print:text-[10px] uppercase tracking-wider text-gray-700 font-bold mb-1">Checkout Method</h3>
+              <p className="text-xs print:text-[11px] font-semibold text-gray-950 capitalize">{order.paymentMethod === 'razorpay' ? 'Razorpay Gateway (Prepaid)' : 'Cash on Delivery (COD)'}</p>
               {order.paymentId && (
-                <p className="text-[9px] text-gray-500 font-mono mt-0.5">Txn ID: {order.paymentId}</p>
+                <p className="text-[10px] text-gray-800 font-mono mt-0.5">Txn ID: {order.paymentId}</p>
               )}
             </div>
             
-            <div className="flex items-center gap-1.5 text-[11px] print:text-[9px] text-emerald-700 border-t border-gray-100 pt-1.5 print:pt-1 mt-1.5 print:mt-1">
-              <ShieldCheck size={12} />
+            <div className="flex items-center gap-1.5 text-xs print:text-[10px] text-emerald-800 font-medium border-t border-gray-200 pt-1.5 print:pt-1 mt-1.5 print:mt-1">
+              <ShieldCheck size={13} />
               <span>Ayush Standard Certified Ayurvedic Supply</span>
             </div>
           </div>
         </div>
 
         {/* Invoice Item Table */}
-        <div className="py-2.5 print:py-1.5 font-sans">
-          <table className="w-full text-left border-collapse text-[11px]">
+        <div className="py-3 print:py-2 font-sans">
+          <table className="w-full text-left border-collapse text-xs print:text-[11px]">
             <thead>
-              <tr className="bg-emerald-50/60 border-b border-emerald-100/80 text-emerald-800 font-bold uppercase tracking-wider text-[9px]">
+              <tr className="bg-emerald-50 border-b border-emerald-200 text-emerald-950 font-bold uppercase tracking-wider text-[10px]">
                 <th className="py-2 px-2 w-1/3 rounded-l-lg">Item Description</th>
-                <th className="py-2 px-1 text-center font-semibold">HSN</th>
-                <th className="py-2 px-1 text-center font-semibold">Qty</th>
-                <th className="py-2 px-1 text-right font-semibold">Taxable Value</th>
-                <th className="py-2 px-1 text-right font-semibold">GST Rate</th>
+                <th className="py-2 px-1 text-center font-bold">HSN</th>
+                <th className="py-2 px-1 text-center font-bold">Qty</th>
+                <th className="py-2 px-1 text-right font-bold">Taxable Value</th>
+                <th className="py-2 px-1 text-right font-bold">GST Rate</th>
                 {isIntraState ? (
                   <>
-                    <th className="py-2 px-1 text-right font-semibold">CGST</th>
-                    <th className="py-2 px-1 text-right font-semibold">SGST</th>
+                    <th className="py-2 px-1 text-right font-bold">CGST</th>
+                    <th className="py-2 px-1 text-right font-bold">SGST</th>
                   </>
                 ) : (
-                  <th className="py-2 px-1 text-right font-semibold">IGST</th>
+                  <th className="py-2 px-1 text-right font-bold">IGST</th>
                 )}
-                <th className="py-2 px-2 text-right font-semibold rounded-r-lg">Total Net</th>
+                <th className="py-2 px-2 text-right font-bold rounded-r-lg">Total Net</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-100 text-gray-700">
+            <tbody className="divide-y divide-gray-200 text-gray-900">
               {invoiceItems.map((item, idx) => (
                 <tr key={idx} className="hover:bg-gray-50/30 transition-colors">
-                  <td className="py-2 px-2 print:py-1">
-                    <p className="font-semibold text-gray-900 text-xs print:text-[10px] leading-snug">{item.title}</p>
+                  <td className="py-2 px-2 print:py-1.5">
+                    <p className="font-semibold text-gray-950 text-xs print:text-[11px] leading-snug">{item.title}</p>
                     {discount > 0 && (
-                      <span className="text-[8px] text-gray-450 block font-normal leading-none mt-0.5">MRP: ₹{item.unitPriceInclusive.toFixed(2)} (coupon discounted)</span>
+                      <span className="text-[10px] text-gray-700 block font-normal leading-tight mt-0.5">MRP: ₹{item.unitPriceInclusive.toFixed(2)} (coupon discounted)</span>
                     )}
                   </td>
-                  <td className="py-2 px-1 print:py-1 text-center font-mono">{item.hsn}</td>
-                  <td className="py-2 px-1 print:py-1 text-center font-mono">{item.qty}</td>
-                  <td className="py-2 px-1 print:py-1 text-right font-mono">₹{item.taxableValue.toFixed(2)}</td>
-                  <td className="py-2 px-1 print:py-1 text-right font-mono">{item.taxRate}%</td>
+                  <td className="py-2 px-1 print:py-1.5 text-center font-mono text-gray-900">{item.hsn}</td>
+                  <td className="py-2 px-1 print:py-1.5 text-center font-mono text-gray-900">{item.qty}</td>
+                  <td className="py-2 px-1 print:py-1.5 text-right font-mono text-gray-900">₹{item.taxableValue.toFixed(2)}</td>
+                  <td className="py-2 px-1 print:py-1.5 text-right font-mono text-gray-900">{item.taxRate}%</td>
                   {isIntraState ? (
                     <>
-                      <td className="py-2 px-1 print:py-1 text-right font-mono text-gray-500">
+                      <td className="py-2 px-1 print:py-1.5 text-right font-mono text-gray-800">
                         ₹{item.cgst.toFixed(2)}
-                        <span className="text-[8px] print:text-[7px] text-gray-400 block font-sans leading-none">({item.taxRate / 2}%)</span>
+                        <span className="text-[9px] print:text-[8px] text-gray-700 block font-sans leading-none">({item.taxRate / 2}%)</span>
                       </td>
-                      <td className="py-2 px-1 print:py-1 text-right font-mono text-gray-500">
+                      <td className="py-2 px-1 print:py-1.5 text-right font-mono text-gray-800">
                         ₹{item.sgst.toFixed(2)}
-                        <span className="text-[8px] print:text-[7px] text-gray-400 block font-sans leading-none">({item.taxRate / 2}%)</span>
+                        <span className="text-[9px] print:text-[8px] text-gray-700 block font-sans leading-none">({item.taxRate / 2}%)</span>
                       </td>
                     </>
                   ) : (
-                    <td className="py-2 px-1 print:py-1 text-right font-mono text-gray-500">
+                    <td className="py-2 px-1 print:py-1.5 text-right font-mono text-gray-800">
                       ₹{item.igst.toFixed(2)}
-                      <span className="text-[8px] print:text-[7px] text-gray-400 block font-sans leading-none">({item.taxRate}%)</span>
+                      <span className="text-[9px] print:text-[8px] text-gray-700 block font-sans leading-none">({item.taxRate}%)</span>
                     </td>
                   )}
-                  <td className="py-2 px-2 print:py-1 text-right font-mono font-bold text-gray-900">₹{item.netItemSubtotalInclusive.toFixed(2)}</td>
+                  <td className="py-2 px-2 print:py-1.5 text-right font-mono font-bold text-gray-950">₹{item.netItemSubtotalInclusive.toFixed(2)}</td>
                 </tr>
               ))}
             </tbody>
@@ -415,36 +415,36 @@ export default async function InvoicePage({ params }) {
         </div>
 
         {/* Totals Summary */}
-        <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 print:gap-3 border-t border-gray-150 pt-2.5 print:pt-1.5 font-sans">
+        <div className="grid grid-cols-1 md:grid-cols-2 print:grid-cols-2 gap-4 print:gap-3 border-t border-gray-300 pt-3 print:pt-2 font-sans">
           
           {/* Left Column: Tax & Banking */}
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {/* GST breakdown summary */}
-            <div className="bg-gray-50/50 p-2.5 print:p-1.5 rounded-lg border border-gray-100/60 text-[10px] print:text-[9px] space-y-1 print:space-y-0.5">
-              <h4 className="text-[9px] print:text-[8px] font-bold text-gray-400 uppercase tracking-wider">GST Tax Summary Breakdown</h4>
-              <div className="text-[11px] print:text-[10px] space-y-0.5 font-mono text-gray-600">
+            <div className="bg-gray-50 p-2.5 print:p-2 rounded-lg border border-gray-200 text-xs print:text-[10px] space-y-1 print:space-y-0.5">
+              <h4 className="text-[10px] print:text-[9px] font-bold text-gray-700 uppercase tracking-wider">GST Tax Summary Breakdown</h4>
+              <div className="text-xs print:text-[10.5px] space-y-0.5 font-mono text-gray-800">
                 <div className="flex justify-between">
                   <span>Total Taxable Amount:</span>
-                  <span>₹{totalTaxableValue.toFixed(2)}</span>
+                  <span className="text-gray-950 font-medium">₹{totalTaxableValue.toFixed(2)}</span>
                 </div>
                 {isIntraState ? (
                   <>
                     <div className="flex justify-between">
                       <span>Central GST (CGST):</span>
-                      <span>₹{totalCGST.toFixed(2)}</span>
+                      <span className="text-gray-950 font-medium">₹{totalCGST.toFixed(2)}</span>
                     </div>
                     <div className="flex justify-between">
                       <span>State GST (SGST):</span>
-                      <span>₹{totalSGST.toFixed(2)}</span>
+                      <span className="text-gray-950 font-medium">₹{totalSGST.toFixed(2)}</span>
                     </div>
                   </>
                 ) : (
                   <div className="flex justify-between">
                     <span>Integrated GST (IGST):</span>
-                    <span>₹{totalIGST.toFixed(2)}</span>
+                    <span className="text-gray-950 font-medium">₹{totalIGST.toFixed(2)}</span>
                   </div>
                 )}
-                <div className="flex justify-between border-t border-gray-100 pt-0.5 text-gray-700 font-bold">
+                <div className="flex justify-between border-t border-gray-300 pt-1 text-gray-950 font-bold">
                   <span>Total Tax Collected:</span>
                   <span>₹{totalTaxAmount.toFixed(2)}</span>
                 </div>
@@ -453,44 +453,44 @@ export default async function InvoicePage({ params }) {
 
             {/* Banking Details & UPI QR Code */}
             {companySettings.bank_upi_id && showQr && (
-              <div className="bg-gray-50/50 p-2 print:p-1.5 rounded-lg border border-gray-100/60 flex items-center justify-between gap-2">
-                <div className="text-[9px] space-y-0.5">
-                  <h4 className="text-[8px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Bank Payment Details</h4>
-                  <p className="text-gray-750"><span className="font-semibold text-gray-500">Bank:</span> {companySettings.bank_name}</p>
-                  <p className="text-gray-755"><span className="font-semibold text-gray-500">A/C Name:</span> {companySettings.bank_account_name}</p>
-                  <p className="text-gray-755 font-mono"><span className="font-semibold text-gray-500 font-sans">A/C No:</span> {companySettings.bank_account_no}</p>
-                  <p className="text-gray-755 font-mono"><span className="font-semibold text-gray-500 font-sans">IFSC:</span> {companySettings.bank_ifsc}</p>
-                  <p className="text-gray-750"><span className="font-semibold text-gray-500">UPI ID:</span> <span className="font-mono">{companySettings.bank_upi_id}</span></p>
+              <div className="bg-gray-50 p-2.5 print:p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
+                <div className="text-[11px] print:text-[10px] space-y-0.5 text-gray-900">
+                  <h4 className="text-[10px] print:text-[9px] font-bold text-gray-700 uppercase tracking-wider mb-0.5">Bank Payment Details</h4>
+                  <p className="text-gray-950"><span className="font-semibold text-gray-700">Bank:</span> {companySettings.bank_name}</p>
+                  <p className="text-gray-950"><span className="font-semibold text-gray-700">A/C Name:</span> {companySettings.bank_account_name}</p>
+                  <p className="text-gray-950 font-mono"><span className="font-semibold text-gray-700 font-sans">A/C No:</span> {companySettings.bank_account_no}</p>
+                  <p className="text-gray-950 font-mono"><span className="font-semibold text-gray-700 font-sans">IFSC:</span> {companySettings.bank_ifsc}</p>
+                  <p className="text-gray-950"><span className="font-semibold text-gray-700">UPI ID:</span> <span className="font-mono">{companySettings.bank_upi_id}</span></p>
                 </div>
                 
-                <div className="flex flex-col items-center gap-0.5 bg-white p-1 rounded-md border border-gray-100">
-                  <img src={qrImageSrc} alt="Payment QR Code" className="w-[72px] h-[72px] print:w-[54px] print:h-[54px] object-contain" />
-                  <span className="text-[6px] print:text-[5px] font-bold text-slate-500 tracking-wider uppercase">{qrBrandingText}</span>
+                <div className="flex flex-col items-center gap-0.5 bg-white p-1.5 rounded-md border border-gray-200">
+                  <img src={qrImageSrc} alt="Payment QR Code" className="w-[76px] h-[76px] print:w-[60px] print:h-[60px] object-contain" />
+                  <span className="text-[8px] print:text-[7px] font-bold text-gray-800 tracking-wider uppercase">{qrBrandingText}</span>
                 </div>
               </div>
             )}
           </div>
 
           {/* Right Column: Checkout Totals */}
-          <div className="flex flex-col items-end justify-between space-y-1.5 print:space-y-1 text-xs print:text-[10px]">
+          <div className="flex flex-col items-end justify-between space-y-2 print:space-y-1.5 text-xs print:text-[11px]">
             <div className="w-full flex flex-col items-end space-y-1.5 print:space-y-1">
-              <div className="w-full flex justify-between max-w-[240px] text-gray-500">
+              <div className="w-full flex justify-between max-w-[260px] text-gray-800">
                 <span>Subtotal (MRP Incl. GST):</span>
-                <span className="font-mono text-gray-800 font-medium">₹{rawSubtotal.toFixed(2)}</span>
+                <span className="font-mono text-gray-950 font-semibold">₹{rawSubtotal.toFixed(2)}</span>
               </div>
               {discount > 0 && (
-                <div className="w-full flex justify-between max-w-[240px] text-emerald-600 font-medium">
+                <div className="w-full flex justify-between max-w-[260px] text-emerald-700 font-semibold">
                   <span>Discount Applied ({order.couponCode || 'Promo'}):</span>
                   <span className="font-mono">- ₹{discount.toFixed(2)}</span>
                 </div>
               )}
-              <div className="w-full flex justify-between max-w-[240px] text-gray-500">
+              <div className="w-full flex justify-between max-w-[260px] text-gray-800">
                 <span>Shipping Charges:</span>
-                <span className="font-mono text-gray-800 font-medium">
+                <span className="font-mono text-gray-950 font-semibold">
                   {shippingFee > 0 ? `₹${shippingFee.toFixed(2)}` : 'Free'}
                 </span>
               </div>
-              <div className="w-full flex justify-between max-w-[240px] border-t border-gray-150 pt-1.5 print:pt-1 text-sm print:text-xs font-bold text-gray-900 leading-none">
+              <div className="w-full flex justify-between max-w-[260px] border-t border-gray-300 pt-1.5 print:pt-1 text-sm print:text-xs font-bold text-gray-950 leading-none">
                 <span>Grand Total:</span>
                 <span className="font-mono text-vedicana-green text-base print:text-sm">₹{netPaidTotal.toFixed(2)}</span>
               </div>
@@ -498,9 +498,9 @@ export default async function InvoicePage({ params }) {
 
             {/* Terms and Conditions block */}
             {companySettings.terms_conditions && (
-              <div className="w-full max-w-[240px] mt-2.5 print:mt-1.5 text-left border border-gray-100 bg-gray-50/50 p-2 print:p-1.5 rounded-lg text-[8px] sm:text-[9px] print:text-[7.5px] text-gray-500 leading-normal">
-                <p className="font-bold text-gray-400 uppercase tracking-wider mb-1 text-[8px]">Terms & Conditions</p>
-                <div className="whitespace-pre-line font-sans text-gray-600">
+              <div className="w-full max-w-[260px] mt-2.5 print:mt-1.5 text-left border border-gray-200 bg-gray-50 p-2.5 print:p-2 rounded-lg text-[10px] print:text-[9px] text-gray-800 leading-snug">
+                <p className="font-bold text-gray-700 uppercase tracking-wider mb-1 text-[9.5px] print:text-[8.5px]">Terms & Conditions</p>
+                <div className="whitespace-pre-line font-sans text-gray-900">
                   {companySettings.terms_conditions}
                 </div>
               </div>
@@ -510,20 +510,24 @@ export default async function InvoicePage({ params }) {
         </div>
 
         {/* Footer Notes */}
-        <div className="border-t border-gray-150 pt-2.5 print:pt-1.5 mt-4 print:mt-2.5 flex flex-col sm:flex-row justify-between items-center sm:items-end gap-3 text-[9px] print:text-[8px] font-sans">
-          <div className="text-center sm:text-left text-gray-450 leading-relaxed space-y-0.5 max-w-[480px]">
-            <p className="font-semibold text-gray-500">Thank you for supporting organic wellness with VediCana Organics.</p>
-            <p>This is a computer-generated Tax Invoice and does not require a physical signature.</p>
+        <div className="border-t border-gray-300 pt-3 print:pt-2 mt-4 print:mt-3 flex flex-col sm:flex-row justify-between items-center sm:items-end gap-3 text-[11px] print:text-[9.5px] font-sans">
+          <div className="text-center sm:text-left text-gray-800 leading-relaxed space-y-0.5 max-w-[500px]">
+            <p className="font-semibold text-gray-950">
+              {companySettings.invoice_footer_line1 || `Thank you for supporting organic wellness with ${companySettings.company_name}.`}
+            </p>
+            <p className="text-gray-800">
+              {companySettings.invoice_footer_line2 || 'This is a computer-generated Tax Invoice and does not require a physical signature.'}
+            </p>
           </div>
           {companySettings.authorized_signature && (
             <div className="text-center sm:text-right flex flex-col items-center sm:items-end space-y-0.5 print:space-y-0">
-              <span className="text-[7.5px] text-gray-400 font-bold uppercase tracking-wider">For {companySettings.company_name}</span>
+              <span className="text-[9px] print:text-[8px] text-gray-800 font-bold uppercase tracking-wider">For {companySettings.company_name}</span>
               <img 
                 src={companySettings.authorized_signature} 
                 alt="Authorized Signature" 
-                className="h-[32px] print:h-[26px] w-auto object-contain mix-blend-multiply" 
+                className="h-[36px] print:h-[28px] w-auto object-contain mix-blend-multiply" 
               />
-              <span className="text-[8.5px] text-gray-700 font-bold border-t border-gray-100 pt-0.5 block">Authorized Signatory</span>
+              <span className="text-[10px] print:text-[9px] text-gray-950 font-bold border-t border-gray-300 pt-0.5 block">Authorized Signatory</span>
             </div>
           )}
         </div>

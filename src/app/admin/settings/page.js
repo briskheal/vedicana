@@ -48,6 +48,8 @@ export default function AdminSettings() {
   const [consultationPrefix, setConsultationPrefix] = useState('');
   const [consultationStartNo, setConsultationStartNo] = useState('');
   const [authorizedSignature, setAuthorizedSignature] = useState('');
+  const [invoiceFooterLine1, setInvoiceFooterLine1] = useState('');
+  const [invoiceFooterLine2, setInvoiceFooterLine2] = useState('');
   // Banking states
   const [bankName, setBankName] = useState('');
   const [bankAccountNo, setBankAccountNo] = useState('');
@@ -127,6 +129,8 @@ export default function AdminSettings() {
         setConsultationPrefix(settings.consultation_prefix || 'CNS-2026-');
         setConsultationStartNo(settings.consultation_start_no !== undefined ? String(settings.consultation_start_no) : '1001');
         setAuthorizedSignature(settings.authorized_signature || '');
+        setInvoiceFooterLine1(settings.invoice_footer_line1 || '');
+        setInvoiceFooterLine2(settings.invoice_footer_line2 || '');
         setBankName(settings.bank_name || '');
         setBankAccountNo(settings.bank_account_no || '');
         setBankAccountName(settings.bank_account_name || '');
@@ -208,7 +212,9 @@ export default function AdminSettings() {
           invoice_start_no: invoiceStartNo ? parseInt(invoiceStartNo, 10) : 1001,
           consultation_prefix: consultationPrefix,
           consultation_start_no: consultationStartNo ? parseInt(consultationStartNo, 10) : 1001,
-          authorized_signature: authorizedSignature
+          authorized_signature: authorizedSignature,
+          invoice_footer_line1: invoiceFooterLine1,
+          invoice_footer_line2: invoiceFooterLine2
         })
       });
       if (!res.ok) throw new Error('Failed to save company profile');
@@ -883,6 +889,33 @@ export default function AdminSettings() {
                     onChange={(e) => setTermsConditions(e.target.value)}
                     placeholder="Standard terms and conditions for transactions..."
                     rows={4}
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-450 uppercase tracking-wider block">
+                    Invoice Footer Greeting Line
+                  </label>
+                  <input 
+                    type="text"
+                    value={invoiceFooterLine1}
+                    onChange={(e) => setInvoiceFooterLine1(e.target.value)}
+                    placeholder={`Thank you for supporting organic wellness with ${companyName || 'your company'}.`}
+                    className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
+                  />
+                  <p className="text-[10px] text-slate-500">Leave blank to automatically use your Company Name.</p>
+                </div>
+
+                <div className="space-y-1.5">
+                  <label className="text-xs font-bold text-slate-450 uppercase tracking-wider block">
+                    Invoice Footer Legal / Note Line
+                  </label>
+                  <input 
+                    type="text"
+                    value={invoiceFooterLine2}
+                    onChange={(e) => setInvoiceFooterLine2(e.target.value)}
+                    placeholder="This is a computer-generated Tax Invoice and does not require a physical signature."
                     className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
                   />
                 </div>

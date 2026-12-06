@@ -50,6 +50,8 @@ export async function POST(request) {
       bank_static_qr_image: body.bank_static_qr_image ?? currentSettings.bank_static_qr_image ?? '',
       bank_upi_provider: body.bank_upi_provider ?? currentSettings.bank_upi_provider ?? 'all',
       authorized_signature: body.authorized_signature ?? currentSettings.authorized_signature ?? '',
+      invoice_footer_line1: body.invoice_footer_line1 ?? currentSettings.invoice_footer_line1 ?? '',
+      invoice_footer_line2: body.invoice_footer_line2 ?? currentSettings.invoice_footer_line2 ?? 'This is a computer-generated Tax Invoice and does not require a physical signature.',
       ga_id: body.ga_id ?? currentSettings.ga_id ?? '',
       fb_pixel_id: body.fb_pixel_id ?? currentSettings.fb_pixel_id ?? '',
       loyalty_spin_coins: body.loyalty_spin_coins !== undefined ? Number(body.loyalty_spin_coins) : currentSettings.loyalty_spin_coins ?? 25,

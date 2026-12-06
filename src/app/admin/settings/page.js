@@ -50,6 +50,9 @@ export default function AdminSettings() {
   const [authorizedSignature, setAuthorizedSignature] = useState('');
   const [invoiceFooterLine1, setInvoiceFooterLine1] = useState('');
   const [invoiceFooterLine2, setInvoiceFooterLine2] = useState('');
+  const [qualityBadge, setQualityBadge] = useState('Our Guarantee');
+  const [qualityTitle, setQualityTitle] = useState('HIGH QUALITY');
+  const [qualityDescription, setQualityDescription] = useState('');
   // Banking states
   const [bankName, setBankName] = useState('');
   const [bankAccountNo, setBankAccountNo] = useState('');
@@ -131,6 +134,9 @@ export default function AdminSettings() {
         setAuthorizedSignature(settings.authorized_signature || '');
         setInvoiceFooterLine1(settings.invoice_footer_line1 || '');
         setInvoiceFooterLine2(settings.invoice_footer_line2 || '');
+        setQualityBadge(settings.quality_badge || 'Our Guarantee');
+        setQualityTitle(settings.quality_title || 'HIGH QUALITY');
+        setQualityDescription(settings.quality_description || '');
         setBankName(settings.bank_name || '');
         setBankAccountNo(settings.bank_account_no || '');
         setBankAccountName(settings.bank_account_name || '');
@@ -214,7 +220,10 @@ export default function AdminSettings() {
           consultation_start_no: consultationStartNo ? parseInt(consultationStartNo, 10) : 1001,
           authorized_signature: authorizedSignature,
           invoice_footer_line1: invoiceFooterLine1,
-          invoice_footer_line2: invoiceFooterLine2
+          invoice_footer_line2: invoiceFooterLine2,
+          quality_badge: qualityBadge,
+          quality_title: qualityTitle,
+          quality_description: qualityDescription
         })
       });
       if (!res.ok) throw new Error('Failed to save company profile');
@@ -918,6 +927,45 @@ export default function AdminSettings() {
                     placeholder="This is a computer-generated Tax Invoice and does not require a physical signature."
                     className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
                   />
+                </div>
+
+                <div className="md:col-span-2 border-t border-slate-800/80 pt-4 mt-2 grid grid-cols-1 md:grid-cols-2 gap-5">
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-450 uppercase tracking-wider block">
+                      Homepage Quality Section Badge
+                    </label>
+                    <input 
+                      type="text"
+                      value={qualityBadge}
+                      onChange={(e) => setQualityBadge(e.target.value)}
+                      placeholder="Our Guarantee"
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-xs font-bold text-slate-450 uppercase tracking-wider block">
+                      Homepage Quality Section Heading
+                    </label>
+                    <input 
+                      type="text"
+                      value={qualityTitle}
+                      onChange={(e) => setQualityTitle(e.target.value)}
+                      placeholder="HIGH QUALITY"
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
+                    />
+                  </div>
+                  <div className="md:col-span-2 space-y-1.5">
+                    <label className="text-xs font-bold text-slate-450 uppercase tracking-wider block">
+                      Homepage Quality Section Description
+                    </label>
+                    <textarea 
+                      value={qualityDescription}
+                      onChange={(e) => setQualityDescription(e.target.value)}
+                      placeholder={`Leave blank to use default text with ${companyName || 'your company name'}...`}
+                      rows={4}
+                      className="w-full bg-slate-900 border border-slate-800 focus:border-vedicana-green focus:ring-1 focus:ring-vedicana-green rounded-lg py-2 px-3 text-xs text-white focus:outline-none"
+                    />
+                  </div>
                 </div>
 
                 <div className="md:col-span-2 space-y-3 pt-2">

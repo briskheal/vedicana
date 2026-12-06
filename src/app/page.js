@@ -11,6 +11,7 @@ import PopularCategory from '../models/PopularCategory.js';
 import HeroSlide from '../models/HeroSlide.js';
 import Certification from '../models/Certification.js';
 import NewsletterForm from '../components/NewsletterForm';
+import { getSiteSettings } from '../lib/siteSettings.js';
 
 // Render dynamically per request so Coolify builds never bake empty DB fallbacks
 export const dynamic = 'force-dynamic';
@@ -139,9 +140,10 @@ export default async function Home() {
   let popularCategories = [];
   let slides = [];
   let certifications = [];
+  let siteSettings = {};
 
   try {
-    const [dbProducts, dbPopular, dbSlides, dbCerts] = await Promise.all([
+    const [dbProducts, dbPopular, dbSlides, dbCerts, loadedSettings] = await Promise.all([
       Product.findAll({
         where: { is_featured: true },
         include: [Category],
@@ -150,8 +152,10 @@ export default async function Home() {
       }),
       PopularCategory.findAll({ order: [['createdAt', 'ASC']] }),
       HeroSlide.findAll({ where: { is_active: true }, order: [['order_index', 'ASC'], ['id', 'ASC']] }),
-      Certification.findAll({ order: [['order_index', 'ASC'], ['id', 'ASC']] })
+      Certification.findAll({ order: [['order_index', 'ASC'], ['id', 'ASC']] }),
+      getSiteSettings()
     ]);
+    siteSettings = loadedSettings || {};
 
     const prioritizeDailyNeeds = (a, b, getSlug) => {
       const aIsDaily = getSlug(a) === 'daily-needs';
@@ -400,14 +404,14 @@ export default async function Home() {
             {/* Left Content */}
             <div className="lg:col-span-7 space-y-6">
               <div className="inline-block bg-vedicana-green/10 text-vedicana-green text-xs font-bold uppercase tracking-widest px-3 py-1 rounded-full font-sans">
-                Our Guarantee
+                {siteSettings.quality_badge || 'Our Guarantee'}
               </div>
               <h2 className="text-3xl md:text-4xl font-serif text-gray-900 leading-tight">
-                HIGH QUALITY
+                {siteSettings.quality_title || 'HIGH QUALITY'}
               </h2>
               <div className="w-12 h-1 bg-vedicana-gold rounded-full"></div>
-              <p className="text-gray-600 text-[15px] leading-relaxed text-justify font-light tracking-wide">
-                Products available in VediCana Organics platform undergo a rigorous testing phase to confirm they are free from chemicals like Paraben &amp; Sulfate. We choose our manufacture carefully those ensures factory place child-labor and cruelty free with WHO GMP certified. Our consumables are Organic and IQMC certified. Our products sourced from reputable suppliers those adhere to sustainable and ethical practices. We ensure COA(Certificate of Analysis) from Manufactures for each batch manufactured, to improve batch analysis and quality records. Our website is SSL certified to ensure secure online transactions and keep our customers information safe, private &amp; secure.
+              <p className="text-gray-600 text-[15px] leading-relaxed text-justify font-light tracking-wide whitespace-pre-line">
+                {siteSettings.quality_description || `Products available in ${siteSettings.company_name || 'VediCana Organics'} platform undergo a rigorous testing phase to confirm they are free from chemicals like Paraben & Sulfate. We choose our manufacture carefully those ensures factory place child-labor and cruelty free with WHO GMP certified. Our consumables are Organic and IQMC certified. Our products sourced from reputable suppliers those adhere to sustainable and ethical practices. We ensure COA(Certificate of Analysis) from Manufactures for each batch manufactured, to improve batch analysis and quality records. Our website is SSL certified to ensure secure online transactions and keep our customers information safe, private & secure.`}
               </p>
             </div>
 

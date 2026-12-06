@@ -2,6 +2,7 @@ import { ArrowRight, Leaf, ShieldCheck, Heart, ShoppingCart, Star, Check } from 
 import Image from 'next/image';
 import Link from 'next/link';
 import Product from '../models/Product.js';
+import Category from '../models/Category.js';
 import AddToCartButton from '../components/AddToCartButton';
 import HeroSlider from '../components/HeroSlider';
 import TestimonialsCarousel from '../components/TestimonialsCarousel';
@@ -141,14 +142,31 @@ export default async function Home() {
 
   try {
     const [dbProducts, dbPopular, dbSlides, dbCerts] = await Promise.all([
-      Product.findAll({ where: { is_featured: true }, limit: 3, attributes: ['id', 'title', 'slug', 'image', 'price', 'sale_price', 'description'] }),
+      Product.findAll({
+        where: { is_featured: true },
+        include: [Category],
+        attributes: ['id', 'title', 'slug', 'image', 'price', 'sale_price', 'description', 'createdAt'],
+        order: [['createdAt', 'DESC']]
+      }),
       PopularCategory.findAll({ order: [['createdAt', 'ASC']] }),
       HeroSlide.findAll({ where: { is_active: true }, order: [['order_index', 'ASC'], ['id', 'ASC']] }),
       Certification.findAll({ order: [['order_index', 'ASC'], ['id', 'ASC']] })
     ]);
 
-    products = dbProducts.map(p => p.get({ plain: true }));
-    popularCategories = dbPopular.map(c => c.get({ plain: true }));
+    const prioritizeDailyNeeds = (a, b, getSlug) => {
+      const aIsDaily = getSlug(a) === 'daily-needs';
+      const bIsDaily = getSlug(b) === 'daily-needs';
+      if (aIsDaily !== bIsDaily) return aIsDaily ? -1 : 1;
+      return 0;
+    };
+
+    products = dbProducts
+      .map(p => p.get({ plain: true }))
+      .sort((a, b) => prioritizeDailyNeeds(a, b, p => p.Category?.slug))
+      .slice(0, 3);
+    popularCategories = dbPopular
+      .map(c => c.get({ plain: true }))
+      .sort((a, b) => prioritizeDailyNeeds(a, b, c => c.slug));
     slides = dbSlides.map(s => s.get({ plain: true }));
     certifications = dbCerts.map(c => c.get({ plain: true }));
   } catch (err) {

@@ -30,6 +30,15 @@ export default function ShopClientGrid({ allProducts, categories }) {
   }
   const page = parseInt(pageParam, 10) || 1;
 
+  const orderedCategories = useMemo(() => {
+    return [...categories].sort((a, b) => {
+      const aIsDaily = a.slug === 'daily-needs';
+      const bIsDaily = b.slug === 'daily-needs';
+      if (aIsDaily !== bIsDaily) return aIsDaily ? -1 : 1;
+      return 0;
+    });
+  }, [categories]);
+
   // Filter products on the client
   const filteredProducts = useMemo(() => {
     let filtered = allProducts;
@@ -51,8 +60,13 @@ export default function ShopClientGrid({ allProducts, categories }) {
     } else if (sortParam === 'price_desc') {
       filtered = [...filtered].sort((a, b) => (b.sale_price || b.price) - (a.sale_price || a.price));
     } else {
-      // newest
-      filtered = [...filtered].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+      // Prioritize Daily Needs products first, then newest
+      filtered = [...filtered].sort((a, b) => {
+        const aIsDaily = a.Category?.slug === 'daily-needs';
+        const bIsDaily = b.Category?.slug === 'daily-needs';
+        if (aIsDaily !== bIsDaily) return aIsDaily ? -1 : 1;
+        return new Date(b.createdAt || 0) - new Date(a.createdAt || 0);
+      });
     }
 
     return filtered;
@@ -116,7 +130,7 @@ export default function ShopClientGrid({ allProducts, categories }) {
                 All Products <span className="text-gray-550 font-medium ml-auto">({allProducts.length})</span>
               </button>
             </li>
-            {categories.map(cat => {
+            {orderedCategories.map(cat => {
               const isActive = categorySlug === cat.slug;
               return (
                 <li key={cat.id} className="border-t border-gray-100/50 pt-2.5">

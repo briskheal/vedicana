@@ -347,15 +347,16 @@ export default async function RootLayout({ children }) {
                 <div className="grid grid-cols-1 md:grid-cols-4 gap-6 mb-3">
                   
                   {/* Brand & Address Column */}
-                  <div className="col-span-1 md:col-span-2 space-y-4 max-w-md">
-                    <h2 className="text-3xl font-serif text-white mb-2 flex items-center">
+                  <div className="col-span-1 md:col-span-2 space-y-2.5 max-w-md">
+                    <h2 className="text-3xl font-serif text-white mb-1 flex items-center">
                       {logoExists ? (
                         <Image 
                           src={logoUrl} 
                           alt="VediCana" 
-                          width={240}
-                          height={logoHeight}
-                          className="w-auto object-contain brightness-0 invert"
+                          width={180}
+                          height={Math.min(logoHeight, 64)}
+                          style={{ height: `${Math.min(logoHeight, 64)}px` }}
+                          className="w-auto max-h-[52px] md:max-h-[64px] object-contain brightness-0 invert"
                         />
                       ) : (
                         <span>

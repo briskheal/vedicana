@@ -14,12 +14,14 @@ export async function POST(request) {
 
     const { firstName, lastName, email, password, phone, address, city, state, pincode, recaptchaToken } = await request.json();
 
-    // 2. reCAPTCHA Verification
-    if (recaptchaToken) {
-      const isValidCaptcha = await verifyRecaptcha(recaptchaToken);
-      if (!isValidCaptcha) {
-        return NextResponse.json({ error: 'Security check failed. You appear to be a bot.' }, { status: 403 });
-      }
+    // 2. reCAPTCHA Verification (Strictly Required)
+    if (!recaptchaToken) {
+      return NextResponse.json({ error: 'Security token missing. Please try again.' }, { status: 403 });
+    }
+
+    const isValidCaptcha = await verifyRecaptcha(recaptchaToken);
+    if (!isValidCaptcha) {
+      return NextResponse.json({ error: 'Security check failed. You appear to be a bot.' }, { status: 403 });
     }
 
     if (!email || !password || !firstName) {
@@ -27,6 +29,17 @@ export async function POST(request) {
     }
 
     const name = lastName ? `${firstName} ${lastName}`.trim() : firstName.trim();
+
+    // 3. Bot Gibberish Name Validation
+    const nameWords = name.split(/\s+/);
+    const hasGibberishName = nameWords.some((word) => {
+      if (word.length > 25) return true;
+      const internalCaseSwitches = (word.slice(1).match(/[A-Z]/g) || []).length;
+      return word.length >= 10 && internalCaseSwitches >= 3;
+    });
+    if (hasGibberishName) {
+      return NextResponse.json({ error: 'Please enter a valid name.' }, { status: 400 });
+    }
 
     // Check if user exists
     const existingUser = await User.findOne({ where: { email } });

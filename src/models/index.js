@@ -23,6 +23,7 @@ import Mantra from './Mantra.js';
 import Wishlist from './Wishlist.js';
 import AbandonedCart from './AbandonedCart.js';
 import SiteSetting from './SiteSetting.js';
+import MeetingTask from './MeetingTask.js';
 
 // Relationships
 Product.hasMany(Review, { foreignKey: 'productId', onDelete: 'CASCADE' });
@@ -61,7 +62,8 @@ const models = {
   Mantra,
   Wishlist,
   AbandonedCart,
-  SiteSetting
+  SiteSetting,
+  MeetingTask
 };
 
 export { sequelize };

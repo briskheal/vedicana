@@ -49,7 +49,7 @@ export default function AdminLayout({ children }) {
     { href: '/admin/careers', label: 'Career CVs', icon: Briefcase },
     { href: '/admin/reviews', label: 'Product Reviews', icon: MessageSquare },
     { href: '/admin/appointments', label: 'Wellness Bookings', icon: CalendarCheck },
-    { href: '/admin/meetings', label: 'Meetings & Tasks', icon: Video, badge: true },
+    { href: '/workspace', label: 'Meetings & Tasks', icon: Video, badge: true },
     { href: '/admin/footer', label: 'Footer Navigation', icon: Navigation },
     { href: '/admin/customers', label: 'Customers', icon: Users },
     { href: '/admin/settings', label: 'Settings', icon: Settings },

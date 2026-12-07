@@ -51,7 +51,7 @@ export default function AdminLayout({ children }) {
   };
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-300 flex">
+    <div className="min-h-screen bg-[#0f172a] text-slate-300 flex" style={{ colorScheme: 'dark' }}>
       
       {/* Mobile / Tablet Restrictor Overlay */}
       <div className="fixed inset-0 z-[100] bg-[#0f172a] flex flex-col items-center justify-center p-8 text-center md:hidden">

@@ -24,6 +24,7 @@ import Wishlist from './Wishlist.js';
 import AbandonedCart from './AbandonedCart.js';
 import SiteSetting from './SiteSetting.js';
 import MeetingTask from './MeetingTask.js';
+import TeamMember from './TeamMember.js';
 
 // Relationships
 Product.hasMany(Review, { foreignKey: 'productId', onDelete: 'CASCADE' });
@@ -63,7 +64,8 @@ const models = {
   Wishlist,
   AbandonedCart,
   SiteSetting,
-  MeetingTask
+  MeetingTask,
+  TeamMember
 };
 
 export { sequelize };

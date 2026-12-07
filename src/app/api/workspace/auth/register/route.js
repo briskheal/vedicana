@@ -3,6 +3,7 @@ import bcrypt from 'bcryptjs';
 import models from '../../../../../models/index.js';
 import { checkRateLimit } from '../../../../../lib/rateLimit.js';
 import { verifyRecaptcha } from '../../../../../lib/recaptcha.js';
+import { ensureWorkspaceRoles } from '../../../../../lib/workspaceAuth.js';
 
 const { User, TeamMember } = models;
 
@@ -54,6 +55,7 @@ export async function POST(request) {
       return NextResponse.json({ error: 'An account with this email already exists.' }, { status: 409 });
     }
 
+    await ensureWorkspaceRoles();
     await TeamMember.sync();
     const existingMember = await TeamMember.findOne({ where: { email: cleanEmail } });
     const isPreApproved = Boolean(existingMember);
@@ -92,6 +94,6 @@ export async function POST(request) {
     );
   } catch (error) {
     console.error('[API Workspace Register] Error:', error);
-    return NextResponse.json({ error: 'Internal Server Error' }, { status: 500 });
+    return NextResponse.json({ error: error.message || 'Internal Server Error' }, { status: 500 });
   }
 }

@@ -1,8 +1,20 @@
 import { cookies } from 'next/headers';
 import { jwtVerify } from 'jose';
-import models from '../models/index.js';
+import models, { sequelize } from '../models/index.js';
 
 const { User } = models;
+
+let rolesEnsured = false;
+export async function ensureWorkspaceRoles() {
+  if (rolesEnsured) return;
+  try {
+    await sequelize.query(`ALTER TYPE "enum_Users_role" ADD VALUE IF NOT EXISTS 'team_member';`);
+    await sequelize.query(`ALTER TYPE "enum_Users_role" ADD VALUE IF NOT EXISTS 'team_pending';`);
+    rolesEnsured = true;
+  } catch (e) {
+    console.error('[ensureWorkspaceRoles] Enum alter note:', e.message);
+  }
+}
 
 export async function getWorkspaceUser(request) {
   try {

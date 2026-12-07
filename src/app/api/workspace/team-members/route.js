@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import models from '../../../../models/index.js';
-import { getWorkspaceUser } from '../../../../lib/workspaceAuth.js';
+import { getWorkspaceUser, ensureWorkspaceRoles } from '../../../../lib/workspaceAuth.js';
 
 const { TeamMember, User } = models;
 
@@ -78,6 +78,7 @@ export async function PUT(request) {
       return NextResponse.json({ error: 'Only Admin can approve team members.' }, { status: 403 });
     }
 
+    await ensureWorkspaceRoles();
     const { userId, action } = await request.json();
     if (!userId) {
       return NextResponse.json({ error: 'userId is required' }, { status: 400 });

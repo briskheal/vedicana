@@ -48,7 +48,7 @@ export async function POST(request) {
             password: passwordHash,
             role: 'admin'
           });
-        } else if (dbUser.role !== 'admin') {
+        } else {
           dbUser.role = 'admin';
           dbUser.password = passwordHash;
           await dbUser.save();

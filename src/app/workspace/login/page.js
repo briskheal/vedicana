@@ -46,14 +46,14 @@ export default function WorkspaceLoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#0f172a]">
-      <div className="w-full max-w-md bg-[#1e293b] border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-vedicana-green/15 border border-vedicana-green/40 flex items-center justify-center mx-auto text-vedicana-gold">
-            <Video size={24} />
+    <div className="min-h-screen flex items-center justify-center p-3 sm:p-4 bg-[#0f172a]">
+      <div className="w-full max-w-sm bg-[#1e293b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+        <div className="text-center space-y-1">
+          <div className="w-10 h-10 rounded-xl bg-vedicana-green/15 border border-vedicana-green/40 flex items-center justify-center mx-auto text-vedicana-gold">
+            <Video size={20} />
           </div>
-          <h1 className="text-2xl font-serif font-bold text-white">Team Workspace Login</h1>
-          <p className="text-xs text-slate-400">
+          <h1 className="text-xl font-serif font-bold text-white">Team Workspace Login</h1>
+          <p className="text-[11px] text-slate-400">
             Access your assigned meetings, Google Meet links, and task flow tracker.
           </p>
         </div>

@@ -88,7 +88,7 @@ export async function POST(request) {
         approved: isPreApproved,
         message: isPreApproved
           ? 'Your team account is active! You can sign in now.'
-          : 'Registration submitted! An Admin will approve your access in Team Members.',
+          : 'Wait for Admin Approval. You will be notified in your Email ID to login.',
       },
       { status: 201 }
     );

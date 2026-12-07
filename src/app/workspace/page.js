@@ -486,15 +486,15 @@ export default function WorkspacePage() {
       </header>
 
       {/* Main Workspace Body */}
-      <main className="max-w-7xl w-full mx-auto p-4 sm:p-8 space-y-6 flex-1">
+      <main className="max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-4 flex-1">
         {/* View Switcher & Primary Action */}
-        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-[#1e293b] p-5 rounded-xl border border-slate-800 shadow-sm">
+        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 bg-[#1e293b] p-4 rounded-xl border border-slate-800 shadow-sm">
           <div>
-            <h1 className="text-xl sm:text-2xl font-serif text-white font-bold flex items-center gap-2">
-              <Video className="text-vedicana-gold" size={22} />
+            <h1 className="text-lg sm:text-xl font-serif text-white font-bold flex items-center gap-2">
+              <Video className="text-vedicana-gold" size={18} />
               Meeting Updates &amp; Task Assignment
             </h1>
-            <p className="text-slate-400 text-xs sm:text-sm mt-0.5">
+            <p className="text-slate-400 text-[11px] sm:text-xs mt-0.5">
               {isAdmin
                 ? 'Schedule meetings, assign tasks, approve team members, and monitor completion.'
                 : 'View your assigned tasks & meetings, join Google Meet, and post discussion updates.'}
@@ -695,22 +695,22 @@ export default function WorkspacePage() {
         ) : (
           <>
             {/* Summary Stats */}
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-              <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+              <div className="bg-[#1e293b] border border-slate-800 p-3 rounded-xl">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Assignments</span>
-                <p className="text-2xl font-bold text-white mt-1">{stats.total}</p>
+                <p className="text-xl font-bold text-white mt-0.5">{stats.total}</p>
               </div>
-              <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
+              <div className="bg-[#1e293b] border border-slate-800 p-3 rounded-xl">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-sky-400">Scheduled</span>
-                <p className="text-2xl font-bold text-white mt-1">{stats.scheduled}</p>
+                <p className="text-xl font-bold text-white mt-0.5">{stats.scheduled}</p>
               </div>
-              <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
+              <div className="bg-[#1e293b] border border-slate-800 p-3 rounded-xl">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Continuing / Follow-Up</span>
-                <p className="text-2xl font-bold text-white mt-1">{stats.followUp}</p>
+                <p className="text-xl font-bold text-white mt-0.5">{stats.followUp}</p>
               </div>
-              <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
+              <div className="bg-[#1e293b] border border-slate-800 p-3 rounded-xl">
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Goal Achieved (Closed)</span>
-                <p className="text-2xl font-bold text-white mt-1">{stats.closed}</p>
+                <p className="text-xl font-bold text-white mt-0.5">{stats.closed}</p>
               </div>
             </div>
 

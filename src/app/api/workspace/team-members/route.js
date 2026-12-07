@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import models from '../../../../models/index.js';
 import { getWorkspaceUser, ensureWorkspaceRoles } from '../../../../lib/workspaceAuth.js';
+import { sendMeetingNotification } from '../../../../lib/meetingEmail.js';
 
 const { TeamMember, User } = models;
 
@@ -92,6 +93,20 @@ export async function PUT(request) {
     if (action === 'approve') {
       target.role = 'team_member';
       await target.save();
+      try {
+        await sendMeetingNotification({
+          toEmails: [target.email],
+          subject: 'Workspace Access Approved — You Can Now Sign In',
+          htmlBody: `
+            <p>Hello <strong>${target.name}</strong>,</p>
+            <p>Your Team Workspace registration has been approved by the Admin.</p>
+            <p>You can now sign in using your registered email and password at:</p>
+            <p><a href="https://vedicana.com/workspace/login" style="color:#006d39;font-weight:bold;">https://vedicana.com/workspace/login</a></p>
+          `,
+        });
+      } catch (mailErr) {
+        console.error('[API Workspace Approve] Email error:', mailErr);
+      }
       return NextResponse.json({ success: true, approvedUserId: userId });
     }
 

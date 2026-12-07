@@ -52,15 +52,15 @@ export default function WorkspaceRegisterPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#0f172a]">
-      <div className="w-full max-w-lg bg-[#1e293b] border border-slate-800 rounded-2xl p-8 shadow-2xl space-y-6">
-        <div className="text-center space-y-2">
-          <div className="w-12 h-12 rounded-xl bg-vedicana-green/15 border border-vedicana-green/40 flex items-center justify-center mx-auto text-vedicana-gold">
-            <UserPlus size={24} />
+    <div className="min-h-screen flex items-center justify-center p-3 sm:p-4 bg-[#0f172a]">
+      <div className="w-full max-w-md bg-[#1e293b] border border-slate-800 rounded-2xl p-5 sm:p-6 shadow-2xl space-y-4">
+        <div className="text-center space-y-1">
+          <div className="w-10 h-10 rounded-xl bg-vedicana-green/15 border border-vedicana-green/40 flex items-center justify-center mx-auto text-vedicana-gold">
+            <UserPlus size={20} />
           </div>
-          <h1 className="text-2xl font-serif font-bold text-white">Team Member Registration</h1>
-          <p className="text-xs text-slate-400">
-            Register to view your assigned tasks, join Google Meet calls, and post follow-up updates.
+          <h1 className="text-xl font-serif font-bold text-white">Team Member Registration</h1>
+          <p className="text-[11px] text-slate-400">
+            Register to access assigned tasks, Google Meet calls, and follow-up updates.
           </p>
         </div>
 
@@ -82,47 +82,47 @@ export default function WorkspaceRegisterPage() {
             </Link>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <form onSubmit={handleSubmit} className="space-y-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
               <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Full Name *</label>
+                <label className="text-[10px] font-bold uppercase text-slate-400">Full Name *</label>
                 <input
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
                   placeholder="e.g. Mr. Rajesh Kumar"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Work Email *</label>
+                <label className="text-[10px] font-bold uppercase text-slate-400">Work Email *</label>
                 <input
                   type="email"
                   required
                   value={form.email}
                   onChange={(e) => setForm({ ...form, email: e.target.value })}
                   placeholder="rajesh@emyris.com"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Phone</label>
+                <label className="text-[10px] font-bold uppercase text-slate-400">Phone</label>
                 <input
                   value={form.phone}
                   onChange={(e) => setForm({ ...form, phone: e.target.value })}
                   placeholder="+91 98765 43210"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Department / Category *</label>
+                <label className="text-[10px] font-bold uppercase text-slate-400">Category *</label>
                 <select
                   value={form.category}
                   onChange={(e) => setForm({ ...form, category: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 >
                   {TEAM_CATEGORIES.map((c) => (
                     <option key={c} value={c}>{c}</option>
@@ -131,35 +131,35 @@ export default function WorkspaceRegisterPage() {
               </div>
 
               <div className="space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Designation</label>
+                <label className="text-[10px] font-bold uppercase text-slate-400">Designation</label>
                 <input
                   value={form.designation}
                   onChange={(e) => setForm({ ...form, designation: e.target.value })}
                   placeholder="e.g. Area Sales Manager"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
 
-              <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Location</label>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-slate-400">Location</label>
                 <input
                   value={form.location}
                   onChange={(e) => setForm({ ...form, location: e.target.value })}
-                  placeholder="e.g. Secunderabad / Vadodara"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  placeholder="e.g. Secunderabad"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
 
-              <div className="sm:col-span-2 space-y-1">
-                <label className="text-[11px] font-bold uppercase text-slate-400">Create Password *</label>
+              <div className="space-y-1">
+                <label className="text-[10px] font-bold uppercase text-slate-400">Password *</label>
                 <input
                   type="password"
                   required
                   minLength={6}
                   value={form.password}
                   onChange={(e) => setForm({ ...form, password: e.target.value })}
-                  placeholder="Minimum 6 characters"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                  placeholder="Min 6 chars"
+                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
             </div>
@@ -167,7 +167,7 @@ export default function WorkspaceRegisterPage() {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-vedicana-green hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider py-3 rounded-lg cursor-pointer disabled:opacity-50"
+              className="w-full bg-vedicana-green hover:bg-emerald-700 text-white font-bold text-xs uppercase tracking-wider py-2.5 rounded-lg cursor-pointer disabled:opacity-50"
             >
               {loading ? 'Submitting...' : 'Register for Workspace'}
             </button>

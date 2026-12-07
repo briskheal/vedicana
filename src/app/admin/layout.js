@@ -10,7 +10,23 @@ import "../globals.css";
 
 export default function AdminLayout({ children }) {
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [brandLogo, setBrandLogo] = useState(null);
+  const [companyName, setCompanyName] = useState('VediCana');
   const pathname = usePathname();
+
+  useEffect(() => {
+    Promise.all([
+      fetch('/api/admin/logo').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+      fetch('/api/admin/settings').then((r) => (r.ok ? r.json() : null)).catch(() => null),
+    ]).then(([logoData, settingsData]) => {
+      if (logoData?.exists && logoData?.path) {
+        setBrandLogo(logoData.path);
+      }
+      if (settingsData?.company_name) {
+        setCompanyName(settingsData.company_name);
+      }
+    });
+  }, []);
 
   // Close sidebar drawer on route navigation
   useEffect(() => {
@@ -69,10 +85,17 @@ export default function AdminLayout({ children }) {
       </div>
       {/* Desktop Sidebar */}
       <aside className="w-64 bg-[#1e293b] border-r border-slate-800 flex flex-col hidden md:flex flex-shrink-0">
-        <div className="h-20 flex items-center justify-center border-b border-slate-800">
-          <h1 className="text-2xl font-serif text-vedicana-gold font-bold tracking-wider">
-            VediCana<span className="text-white text-xs ml-1 bg-vedicana-green px-2 py-0.5 rounded">OS</span>
-          </h1>
+        <div className="h-20 flex items-center justify-center px-4 border-b border-slate-800 gap-2">
+          {brandLogo ? (
+            <div className="flex items-center gap-2">
+              <img src={brandLogo} alt={companyName} className="h-10 w-auto max-w-[150px] object-contain bg-white/95 px-2 py-1 rounded-lg shadow-sm" />
+              <span className="text-white text-[10px] font-bold bg-vedicana-green px-2 py-0.5 rounded">OS</span>
+            </div>
+          ) : (
+            <h1 className="text-xl font-serif text-vedicana-gold font-bold tracking-wider truncate">
+              {companyName}<span className="text-white text-xs ml-1 bg-vedicana-green px-2 py-0.5 rounded">OS</span>
+            </h1>
+          )}
         </div>
         <nav className="flex-1 py-6 px-4 relative overflow-y-auto scrollbar-thin scrollbar-thumb-slate-800">
           {/* Vertical Ribbon line track */}
@@ -133,10 +156,17 @@ export default function AdminLayout({ children }) {
           sidebarOpen ? 'translate-x-0' : '-translate-x-full'
         }`}
       >
-        <div className="h-20 flex items-center justify-between px-6 border-b border-slate-850">
-          <h1 className="text-2xl font-serif text-vedicana-gold font-bold tracking-wider">
-            VediCana<span className="text-white text-xs ml-1 bg-vedicana-green px-2 py-0.5 rounded">OS</span>
-          </h1>
+        <div className="h-20 flex items-center justify-between px-4 border-b border-slate-850">
+          {brandLogo ? (
+            <div className="flex items-center gap-2">
+              <img src={brandLogo} alt={companyName} className="h-9 w-auto max-w-[140px] object-contain bg-white/95 px-2 py-1 rounded-lg shadow-sm" />
+              <span className="text-white text-[10px] font-bold bg-vedicana-green px-2 py-0.5 rounded">OS</span>
+            </div>
+          ) : (
+            <h1 className="text-xl font-serif text-vedicana-gold font-bold tracking-wider truncate">
+              {companyName}<span className="text-white text-xs ml-1 bg-vedicana-green px-2 py-0.5 rounded">OS</span>
+            </h1>
+          )}
           <button 
             onClick={() => setSidebarOpen(false)}
             className="text-slate-400 hover:text-white cursor-pointer"

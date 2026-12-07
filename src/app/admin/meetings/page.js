@@ -4,15 +4,17 @@ import React, { useState, useEffect, useMemo } from 'react';
 import {
   Video, Calendar, Clock, Users, User, Plus, ExternalLink, Copy, Check,
   Send, MessageSquarePlus, CheckCircle2, ArrowRightCircle, Trash2, Edit3,
-  RefreshCw, Search, RotateCcw, Share2, X, UserPlus, MapPin, Briefcase, Mail, Phone
+  RefreshCw, Search, RotateCcw, Share2, X, UserPlus, Table2, LayoutList
 } from 'lucide-react';
 import TeamMemberMultiSelect from '../../../components/TeamMemberMultiSelect.js';
+import MeetingsFlowCalendar from '../../../components/MeetingsFlowCalendar.js';
+import TaskFlowSheet from '../../../components/TaskFlowSheet.js';
 
 const MARK_TO_OPTIONS = ['Manager', 'Colleagues', 'Admin', 'Founder / Director', 'Sales Team', 'Operations'];
 const TEAM_CATEGORIES = ['Manager', 'Colleagues', 'Admin', 'Founder / Director', 'Sales Team', 'Operations'];
 
 export default function AdminMeetingsPage() {
-  const [activeView, setActiveView] = useState('meetings'); // 'meetings' | 'team'
+  const [activeView, setActiveView] = useState('calendar'); // 'calendar' | 'sheet' | 'meetings' | 'team'
   const [meetings, setMeetings] = useState([]);
   const [teamMembers, setTeamMembers] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -23,6 +25,7 @@ export default function AdminMeetingsPage() {
   // Team Member Form
   const [savingMember, setSavingMember] = useState(false);
   const [memberCategoryFilter, setMemberCategoryFilter] = useState('all');
+  const [memberSearch, setMemberSearch] = useState('');
   const [memberForm, setMemberForm] = useState({
     name: '',
     email: '',
@@ -32,10 +35,11 @@ export default function AdminMeetingsPage() {
     category: 'Colleagues',
   });
 
-  // Create Meeting / Task Modal
+  // Create Meeting / Multi-Task Modal
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [savingNew, setSavingNew] = useState(false);
   const [selectedTeamIds, setSelectedTeamIds] = useState([]);
+  const todayStr = new Date().toISOString().split('T')[0];
   const [newForm, setNewForm] = useState({
     title: '',
     meetingType: 'individual',
@@ -43,12 +47,13 @@ export default function AdminMeetingsPage() {
     assignedToEmail: '',
     meetingWith: '',
     meetingWithEmail: '',
-    meetingDate: new Date().toISOString().split('T')[0],
+    meetingDate: todayStr,
     meetingTime: '11:00',
     meetLink: '',
     agenda: '',
     markedTo: ['Admin'],
     sendInvite: false,
+    taskItems: [{ title: '', followUpDate: todayStr, frequency: '' }],
   });
 
   // Reschedule / Forward Modal
@@ -65,7 +70,7 @@ export default function AdminMeetingsPage() {
   });
   const [savingReschedule, setSavingReschedule] = useState(false);
 
-  // Discussion Update & Task Progression Modal
+  // Meeting-level Discussion Update Modal
   const [updateTarget, setUpdateTarget] = useState(null);
   const [updateNotifyIds, setUpdateNotifyIds] = useState([]);
   const [updateForm, setUpdateForm] = useState({
@@ -75,12 +80,28 @@ export default function AdminMeetingsPage() {
     outcome: 'continue',
     nextTask: '',
     nextAssignee: '',
-    nextDate: new Date().toISOString().split('T')[0],
+    nextDate: todayStr,
     nextTime: '11:00',
     notifyEmails: '',
     sendEmail: false,
   });
   const [savingUpdate, setSavingUpdate] = useState(false);
+
+  // Individual Task Item Update Modal (from Calendar Flow or Excel Sheet)
+  const [taskUpdateTarget, setTaskUpdateTarget] = useState(null); // { meeting, task }
+  const [taskUpdateNotifyIds, setTaskUpdateNotifyIds] = useState([]);
+  const [taskUpdateForm, setTaskUpdateForm] = useState({
+    status: 'continuing',
+    followUpDate: '',
+    frequency: '',
+    nextDate: '',
+    discussion: '',
+    markedTo: ['Manager', 'Admin'],
+    author: '',
+    sendEmail: false,
+    notifyEmails: '',
+  });
+  const [savingTaskUpdate, setSavingTaskUpdate] = useState(false);
 
   const loadData = async () => {
     try {
@@ -124,15 +145,26 @@ export default function AdminMeetingsPage() {
         m.title.toLowerCase().includes(q) ||
         m.assignedTo.toLowerCase().includes(q) ||
         m.meetingWith.toLowerCase().includes(q) ||
-        (m.agenda && m.agenda.toLowerCase().includes(q))
+        (m.agenda && m.agenda.toLowerCase().includes(q)) ||
+        (m.taskItems || []).some((t) => t.title.toLowerCase().includes(q))
       );
     });
   }, [meetings, statusFilter, searchQuery]);
 
   const filteredMembers = useMemo(() => {
-    if (memberCategoryFilter === 'all') return teamMembers;
-    return teamMembers.filter((m) => m.category === memberCategoryFilter);
-  }, [teamMembers, memberCategoryFilter]);
+    const q = memberSearch.trim().toLowerCase();
+    return teamMembers.filter((m) => {
+      if (memberCategoryFilter !== 'all' && m.category !== memberCategoryFilter) return false;
+      if (!q) return true;
+      return (
+        (m.name && m.name.toLowerCase().includes(q)) ||
+        (m.email && m.email.toLowerCase().includes(q)) ||
+        (m.designation && m.designation.toLowerCase().includes(q)) ||
+        (m.location && m.location.toLowerCase().includes(q)) ||
+        (m.phone && m.phone.toLowerCase().includes(q))
+      );
+    });
+  }, [teamMembers, memberCategoryFilter, memberSearch]);
 
   const buildGoogleCalendarUrl = ({ title, meetingDate, meetingTime, agenda, emails }) => {
     if (!meetingDate || !meetingTime) return 'https://calendar.google.com/calendar/render?action=TEMPLATE';
@@ -192,14 +224,7 @@ export default function AdminMeetingsPage() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to add team member');
       setTeamMembers((prev) => [...prev, data.member]);
-      setMemberForm({
-        name: '',
-        email: '',
-        phone: '',
-        designation: '',
-        location: '',
-        category: 'Colleagues',
-      });
+      setMemberForm({ name: '', email: '', phone: '', designation: '', location: '', category: 'Colleagues' });
     } catch (err) {
       alert(err.message);
     } finally {
@@ -211,9 +236,7 @@ export default function AdminMeetingsPage() {
     if (!confirm('Remove this team member from the directory?')) return;
     try {
       const res = await fetch(`/api/admin/team-members/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setTeamMembers((prev) => prev.filter((m) => m.id !== id));
-      }
+      if (res.ok) setTeamMembers((prev) => prev.filter((m) => m.id !== id));
     } catch (err) {
       console.error(err);
     }
@@ -221,30 +244,34 @@ export default function AdminMeetingsPage() {
 
   const handleTeamSelectCreate = (ids, selectedList) => {
     setSelectedTeamIds(ids);
-    const names = selectedList.map((m) => m.name).join(', ');
-    const emails = selectedList.map((m) => m.email).join(', ');
     setNewForm((prev) => ({
       ...prev,
-      meetingWith: names,
-      meetingWithEmail: emails,
+      meetingWith: selectedList.map((m) => m.name).join(', '),
+      meetingWithEmail: selectedList.map((m) => m.email).join(', '),
     }));
   };
 
   const handleTeamSelectReschedule = (ids, selectedList) => {
     setRescheduleTeamIds(ids);
-    const emails = selectedList.map((m) => m.email).join(', ');
     setRescheduleForm((prev) => ({
       ...prev,
-      extraEmails: emails,
+      extraEmails: selectedList.map((m) => m.email).join(', '),
     }));
   };
 
   const handleTeamSelectUpdate = (ids, selectedList) => {
     setUpdateNotifyIds(ids);
-    const emails = selectedList.map((m) => m.email).join(', ');
     setUpdateForm((prev) => ({
       ...prev,
-      notifyEmails: emails,
+      notifyEmails: selectedList.map((m) => m.email).join(', '),
+    }));
+  };
+
+  const handleTeamSelectTaskUpdate = (ids, selectedList) => {
+    setTaskUpdateNotifyIds(ids);
+    setTaskUpdateForm((prev) => ({
+      ...prev,
+      notifyEmails: selectedList.map((m) => m.email).join(', '),
     }));
   };
 
@@ -269,12 +296,13 @@ export default function AdminMeetingsPage() {
         assignedToEmail: '',
         meetingWith: '',
         meetingWithEmail: '',
-        meetingDate: new Date().toISOString().split('T')[0],
+        meetingDate: todayStr,
         meetingTime: '11:00',
         meetLink: '',
         agenda: '',
         markedTo: ['Admin'],
         sendInvite: false,
+        taskItems: [{ title: '', followUpDate: todayStr, frequency: '' }],
       });
     } catch (err) {
       alert(err.message);
@@ -305,10 +333,7 @@ export default function AdminMeetingsPage() {
       const res = await fetch(`/api/admin/meetings/${rescheduleTarget.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: actionType,
-          ...rescheduleForm,
-        }),
+        body: JSON.stringify({ action: actionType, ...rescheduleForm }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to update schedule');
@@ -349,10 +374,7 @@ export default function AdminMeetingsPage() {
       const res = await fetch(`/api/admin/meetings/${updateTarget.id}`, {
         method: 'PUT',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          action: 'add_update',
-          ...updateForm,
-        }),
+        body: JSON.stringify({ action: 'add_update', ...updateForm }),
       });
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to save discussion update');
@@ -365,6 +387,72 @@ export default function AdminMeetingsPage() {
     }
   };
 
+  const openTaskUpdateModal = (meeting, task) => {
+    setTaskUpdateTarget({ meeting, task });
+    setTaskUpdateNotifyIds([]);
+    setTaskUpdateForm({
+      status: task.status || 'continuing',
+      followUpDate: task.followUpDate || meeting.meetingDate,
+      frequency: task.frequency || '',
+      nextDate: task.nextDate || '',
+      discussion: task.discussion || '',
+      markedTo: task.markedTo?.length ? task.markedTo : ['Manager', 'Admin'],
+      author: meeting.assignedTo,
+      sendEmail: false,
+      notifyEmails: meeting.assignedToEmail || '',
+    });
+  };
+
+  const handleTaskUpdateSubmit = async (e) => {
+    e.preventDefault();
+    if (!taskUpdateTarget) return;
+    try {
+      setSavingTaskUpdate(true);
+      const res = await fetch(`/api/admin/meetings/${taskUpdateTarget.meeting.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'update_task_item',
+          taskId: taskUpdateTarget.task.id,
+          ...taskUpdateForm,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to update task');
+      setMeetings((prev) => prev.map((m) => (m.id === data.meeting.id ? data.meeting : m)));
+      setTaskUpdateTarget(null);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingTaskUpdate(false);
+    }
+  };
+
+  const handleAddTaskItem = async (meetingId, payload) => {
+    const res = await fetch(`/api/admin/meetings/${meetingId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'add_task_item', ...payload }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setMeetings((prev) => prev.map((m) => (m.id === data.meeting.id ? data.meeting : m)));
+    }
+  };
+
+  const handleDeleteTaskItem = async (meetingId, taskId) => {
+    if (!confirm('Remove this task row?')) return;
+    const res = await fetch(`/api/admin/meetings/${meetingId}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete_task_item', taskId }),
+    });
+    const data = await res.json();
+    if (res.ok) {
+      setMeetings((prev) => prev.map((m) => (m.id === data.meeting.id ? data.meeting : m)));
+    }
+  };
+
   const handleReopen = async (meeting) => {
     try {
       const res = await fetch(`/api/admin/meetings/${meeting.id}`, {
@@ -373,9 +461,7 @@ export default function AdminMeetingsPage() {
         body: JSON.stringify({ action: 'reopen' }),
       });
       const data = await res.json();
-      if (res.ok) {
-        setMeetings((prev) => prev.map((m) => (m.id === data.meeting.id ? data.meeting : m)));
-      }
+      if (res.ok) setMeetings((prev) => prev.map((m) => (m.id === data.meeting.id ? data.meeting : m)));
     } catch (err) {
       console.error(err);
     }
@@ -385,9 +471,7 @@ export default function AdminMeetingsPage() {
     if (!confirm('Delete this meeting & task record permanently?')) return;
     try {
       const res = await fetch(`/api/admin/meetings/${id}`, { method: 'DELETE' });
-      if (res.ok) {
-        setMeetings((prev) => prev.filter((m) => m.id !== id));
-      }
+      if (res.ok) setMeetings((prev) => prev.filter((m) => m.id !== id));
     } catch (err) {
       console.error(err);
     }
@@ -400,27 +484,47 @@ export default function AdminMeetingsPage() {
   return (
     <div className="space-y-6 animate-fade-in-up" style={{ colorScheme: 'dark' }}>
       {/* Header */}
-      <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4 bg-[#1e293b] p-6 rounded-xl border border-slate-800 shadow-sm">
+      <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-4 bg-[#1e293b] p-6 rounded-xl border border-slate-800 shadow-sm">
         <div>
           <h1 className="text-2xl font-serif text-white font-bold mb-1 flex items-center gap-2.5">
             <Video className="text-vedicana-gold" size={24} />
-            Emyris Everyday — Meeting Updates &amp; Task Assignment
+            Emyris Everyday — Meeting Updates &amp; Task Flow
           </h1>
           <p className="text-slate-400 text-sm">
-            Manage team members, create &amp; forward Google Meet links, reschedule calendar slots, log discussions, and track task closure.
+            Calendar flow screen, multi-task follow-up sheet, Google Meet scheduling, and team directory.
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            onClick={() => setActiveView('calendar')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
+              activeView === 'calendar'
+                ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+            }`}
+          >
+            <Calendar size={14} /> Calendar Flow
+          </button>
+          <button
+            onClick={() => setActiveView('sheet')}
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
+              activeView === 'sheet'
+                ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold'
+                : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
+            }`}
+          >
+            <Table2 size={14} /> Task Flow Sheet
+          </button>
           <button
             onClick={() => setActiveView('meetings')}
-            className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border ${
+            className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
               activeView === 'meetings'
                 ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold'
                 : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
             }`}
           >
-            Meetings &amp; Tasks ({meetings.length})
+            <LayoutList size={14} /> Meeting Cards ({meetings.length})
           </button>
           <button
             onClick={() => setActiveView('team')}
@@ -434,17 +538,16 @@ export default function AdminMeetingsPage() {
           </button>
           <button
             onClick={() => setShowCreateModal(true)}
-            className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-2 shadow-lg cursor-pointer"
+            className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg cursor-pointer"
           >
-            <Plus size={16} /> Schedule Meeting / Assign Task
+            <Plus size={15} /> Schedule / Assign
           </button>
         </div>
       </div>
 
-      {/* TEAM MEMBERS DIRECTORY VIEW */}
+      {/* TEAM MEMBERS DIRECTORY VIEW (Compact One-Liner Table) */}
       {activeView === 'team' ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-          {/* Add Team Member Form */}
           <div className="lg:col-span-4 bg-[#1e293b] border border-slate-800 rounded-xl p-6 space-y-4 h-fit">
             <h2 className="text-base font-serif font-bold text-white flex items-center gap-2 border-b border-slate-800 pb-3">
               <UserPlus size={18} className="text-vedicana-gold" /> Add Team Member
@@ -463,7 +566,6 @@ export default function AdminMeetingsPage() {
                   ))}
                 </select>
               </div>
-
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 uppercase">Full Name *</label>
                 <input
@@ -474,7 +576,6 @@ export default function AdminMeetingsPage() {
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
-
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 uppercase">Email Address *</label>
                 <input
@@ -486,7 +587,6 @@ export default function AdminMeetingsPage() {
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
-
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 uppercase">Designation</label>
                 <input
@@ -496,7 +596,6 @@ export default function AdminMeetingsPage() {
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
-
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 uppercase">Location</label>
                 <input
@@ -506,7 +605,6 @@ export default function AdminMeetingsPage() {
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
-
               <div className="space-y-1">
                 <label className="text-[11px] font-bold text-slate-400 uppercase">Phone (Optional)</label>
                 <input
@@ -516,7 +614,6 @@ export default function AdminMeetingsPage() {
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
-
               <button
                 type="submit"
                 disabled={savingMember}
@@ -527,68 +624,79 @@ export default function AdminMeetingsPage() {
             </form>
           </div>
 
-          {/* Team Members List */}
-          <div className="lg:col-span-8 bg-[#1e293b] border border-slate-800 rounded-xl p-6 space-y-4">
+          <div className="lg:col-span-8 bg-[#1e293b] border border-slate-800 rounded-xl p-5 space-y-4">
             <div className="flex flex-wrap justify-between items-center gap-3 border-b border-slate-800 pb-3">
-              <h2 className="text-base font-serif font-bold text-white">Team Members Directory</h2>
-              <select
-                value={memberCategoryFilter}
-                onChange={(e) => setMemberCategoryFilter(e.target.value)}
-                className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
-              >
-                <option value="all">All Categories ({teamMembers.length})</option>
-                {TEAM_CATEGORIES.map((cat) => (
-                  <option key={cat} value={cat}>{cat}</option>
-                ))}
-              </select>
+              <h2 className="text-base font-serif font-bold text-white">Team Members Directory ({filteredMembers.length})</h2>
+              <div className="flex flex-wrap items-center gap-2">
+                <div className="relative">
+                  <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                  <input
+                    type="text"
+                    value={memberSearch}
+                    onChange={(e) => setMemberSearch(e.target.value)}
+                    placeholder="Search member..."
+                    className="bg-slate-900 border border-slate-700 rounded-lg py-1.5 pl-8 pr-3 text-xs text-white focus:outline-none focus:border-vedicana-green w-44"
+                  />
+                </div>
+                <select
+                  value={memberCategoryFilter}
+                  onChange={(e) => setMemberCategoryFilter(e.target.value)}
+                  className="bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-xs text-white focus:outline-none focus:border-vedicana-green"
+                >
+                  <option value="all">All Categories ({teamMembers.length})</option>
+                  {TEAM_CATEGORIES.map((cat) => (
+                    <option key={cat} value={cat}>{cat}</option>
+                  ))}
+                </select>
+              </div>
             </div>
 
             {filteredMembers.length === 0 ? (
               <div className="py-16 text-center text-slate-500 text-xs">
-                No team members added yet. Use the form on the left to add Managers, Colleagues, Admin, Sales Team, or Operations members.
+                No team members found. Use the form on the left to add Managers, Colleagues, Admin, Sales Team, or Operations members.
               </div>
             ) : (
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                {filteredMembers.map((m) => (
-                  <div key={m.id} className="bg-slate-900/60 border border-slate-800 rounded-xl p-4 flex justify-between items-start gap-3">
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-bold text-sm text-white">{m.name}</span>
-                        <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-vedicana-green/15 text-emerald-300 border border-vedicana-green/30 font-bold">
-                          {m.category}
-                        </span>
-                      </div>
-                      <p className="text-xs text-slate-300 flex items-center gap-1.5 truncate">
-                        <Mail size={12} className="text-slate-500 flex-shrink-0" /> {m.email}
-                      </p>
-                      <div className="flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-slate-400">
-                        {m.designation && (
-                          <span className="inline-flex items-center gap-1">
-                            <Briefcase size={11} /> {m.designation}
+              <div className="overflow-x-auto max-h-[600px] overflow-y-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead className="sticky top-0 bg-slate-900 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800">
+                    <tr>
+                      <th className="py-2 px-2.5">#</th>
+                      <th className="py-2 px-2.5">Name</th>
+                      <th className="py-2 px-2.5">Category</th>
+                      <th className="py-2 px-2.5">Designation</th>
+                      <th className="py-2 px-2.5">Location</th>
+                      <th className="py-2 px-2.5">Email</th>
+                      <th className="py-2 px-2.5">Phone</th>
+                      <th className="py-2 px-2.5 text-right">Del</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800/60">
+                    {filteredMembers.map((m, idx) => (
+                      <tr key={m.id} className="hover:bg-slate-900/40 transition-colors whitespace-nowrap">
+                        <td className="py-2 px-2.5 text-slate-500 font-mono">{idx + 1}</td>
+                        <td className="py-2 px-2.5 font-semibold text-white">{m.name}</td>
+                        <td className="py-2 px-2.5">
+                          <span className="text-[9px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-vedicana-green/15 text-emerald-300 border border-vedicana-green/30 font-bold">
+                            {m.category}
                           </span>
-                        )}
-                        {m.location && (
-                          <span className="inline-flex items-center gap-1">
-                            <MapPin size={11} /> {m.location}
-                          </span>
-                        )}
-                        {m.phone && (
-                          <span className="inline-flex items-center gap-1">
-                            <Phone size={11} /> {m.phone}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-
-                    <button
-                      onClick={() => handleDeleteMember(m.id)}
-                      className="text-red-400 hover:text-white hover:bg-red-600 p-1.5 rounded-lg border border-red-900/40 cursor-pointer transition-colors"
-                      title="Remove member"
-                    >
-                      <Trash2 size={13} />
-                    </button>
-                  </div>
-                ))}
+                        </td>
+                        <td className="py-2 px-2.5 text-slate-300">{m.designation || '—'}</td>
+                        <td className="py-2 px-2.5 text-slate-300">{m.location || '—'}</td>
+                        <td className="py-2 px-2.5 text-slate-300">{m.email}</td>
+                        <td className="py-2 px-2.5 text-slate-400 font-mono">{m.phone || '—'}</td>
+                        <td className="py-2 px-2.5 text-right">
+                          <button
+                            onClick={() => handleDeleteMember(m.id)}
+                            className="text-red-400 hover:text-white hover:bg-red-600 p-1 rounded cursor-pointer transition-colors"
+                            title="Remove member"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             )}
           </div>
@@ -598,7 +706,7 @@ export default function AdminMeetingsPage() {
           {/* Summary Stats */}
           <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
             <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Meetings</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">Total Assignments</span>
               <p className="text-2xl font-bold text-white mt-1">{stats.total}</p>
             </div>
             <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
@@ -606,7 +714,7 @@ export default function AdminMeetingsPage() {
               <p className="text-2xl font-bold text-white mt-1">{stats.scheduled}</p>
             </div>
             <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Follow-Up / Active</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-amber-400">Continuing / Follow-Up</span>
               <p className="text-2xl font-bold text-white mt-1">{stats.followUp}</p>
             </div>
             <div className="bg-[#1e293b] border border-slate-800 p-4 rounded-xl">
@@ -621,7 +729,7 @@ export default function AdminMeetingsPage() {
               {[
                 { key: 'all', label: 'All' },
                 { key: 'scheduled', label: 'Scheduled' },
-                { key: 'follow_up', label: 'Follow-Up Tasks' },
+                { key: 'follow_up', label: 'Continuing / Follow-Up' },
                 { key: 'closed', label: 'Goal Achieved (Closed)' },
               ].map((tab) => (
                 <button
@@ -645,7 +753,7 @@ export default function AdminMeetingsPage() {
                   type="text"
                   value={searchQuery}
                   onChange={(e) => setSearchQuery(e.target.value)}
-                  placeholder="Search topic, Mr. X, Mr. Y..."
+                  placeholder="Search person, task, topic..."
                   className="w-full bg-slate-900 border border-slate-700 rounded-lg py-2 pl-9 pr-3 text-xs text-white focus:outline-none focus:border-vedicana-green"
                 />
               </div>
@@ -659,17 +767,30 @@ export default function AdminMeetingsPage() {
             </div>
           </div>
 
-          {/* Meetings & Task Cards */}
           {loading ? (
             <div className="bg-[#1e293b] border border-slate-800 rounded-xl p-12 text-center text-slate-400 text-sm">
-              Loading meetings and task tracker...
+              Loading meetings and task flow...
             </div>
+          ) : activeView === 'calendar' ? (
+            <MeetingsFlowCalendar
+              meetings={filteredMeetings}
+              onOpenUpdate={openUpdateModal}
+              onOpenTaskUpdate={openTaskUpdateModal}
+              onOpenReschedule={openReschedule}
+            />
+          ) : activeView === 'sheet' ? (
+            <TaskFlowSheet
+              meetings={filteredMeetings}
+              onOpenTaskUpdate={openTaskUpdateModal}
+              onAddTaskItem={handleAddTaskItem}
+              onDeleteTaskItem={handleDeleteTaskItem}
+            />
           ) : filteredMeetings.length === 0 ? (
             <div className="bg-[#1e293b] border border-slate-800 rounded-xl p-14 text-center space-y-3">
               <Video size={36} className="mx-auto text-slate-600" />
               <h3 className="text-base font-serif text-white">No Meetings or Tasks Yet</h3>
               <p className="text-xs text-slate-400 max-w-md mx-auto">
-                Click &ldquo;Schedule Meeting / Assign Task&rdquo; to create a Google Meet link, assign a meeting between team members or clients, and track discussion outcomes.
+                Click &ldquo;Schedule / Assign&rdquo; to create a Google Meet link, assign numbered tasks, and track discussion outcomes.
               </p>
             </div>
           ) : (
@@ -686,7 +807,7 @@ export default function AdminMeetingsPage() {
                   m.status === 'closed'
                     ? 'Goal Achieved (Closed)'
                     : m.status === 'follow_up'
-                    ? 'Follow-Up Active'
+                    ? 'Continuing / Follow-Up'
                     : 'Scheduled';
 
                 return (
@@ -707,12 +828,8 @@ export default function AdminMeetingsPage() {
                         <h3 className="text-lg font-bold text-white">{m.title}</h3>
 
                         <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-300">
-                          <span>
-                            <strong className="text-slate-400">Assigned To:</strong> {m.assignedTo}
-                          </span>
-                          <span>
-                            <strong className="text-slate-400">Meeting With:</strong> {m.meetingWith}
-                          </span>
+                          <span><strong className="text-slate-400">Assigned To:</strong> {m.assignedTo}</span>
+                          <span><strong className="text-slate-400">Meeting With:</strong> {m.meetingWith}</span>
                           <span className="inline-flex items-center gap-1 text-vedicana-gold font-semibold">
                             <Calendar size={13} /> {m.meetingDate}
                           </span>
@@ -720,12 +837,6 @@ export default function AdminMeetingsPage() {
                             <Clock size={13} /> {m.meetingTime}
                           </span>
                         </div>
-
-                        {m.agenda && (
-                          <p className="text-xs text-slate-400 bg-slate-900/50 border border-slate-800 rounded-lg px-3 py-2 max-w-3xl">
-                            <strong className="text-slate-300">Current Task / Agenda:</strong> {m.agenda}
-                          </p>
-                        )}
 
                         {m.markedTo?.length > 0 && (
                           <div className="flex flex-wrap items-center gap-1.5 pt-1">
@@ -755,18 +866,15 @@ export default function AdminMeetingsPage() {
                             <RotateCcw size={13} /> Reopen Task
                           </button>
                         )}
-
                         <button
                           onClick={() => openReschedule(m)}
                           className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer"
                         >
                           <Edit3 size={13} /> Reschedule / Forward
                         </button>
-
                         <button
                           onClick={() => handleDelete(m.id)}
                           className="bg-red-950/40 hover:bg-red-600 text-red-400 hover:text-white border border-red-900/40 p-2 rounded-lg cursor-pointer transition-colors"
-                          title="Delete"
                         >
                           <Trash2 size={14} />
                         </button>
@@ -788,26 +896,15 @@ export default function AdminMeetingsPage() {
 
                       <div className="flex flex-wrap items-center gap-2 flex-shrink-0">
                         {m.meetLink && (
-                          <a
-                            href={m.meetLink}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="bg-vedicana-green hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded flex items-center gap-1"
-                          >
+                          <a href={m.meetLink} target="_blank" rel="noopener noreferrer" className="bg-vedicana-green hover:bg-emerald-700 text-white text-[11px] font-bold px-3 py-1.5 rounded flex items-center gap-1">
                             <ExternalLink size={12} /> Join Meet
                           </a>
                         )}
-                        <button
-                          onClick={() => handleCopyInvite(m)}
-                          className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1 cursor-pointer"
-                        >
+                        <button onClick={() => handleCopyInvite(m)} className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1 cursor-pointer">
                           {copiedId === m.id ? <Check size={12} className="text-emerald-400" /> : <Copy size={12} />}
                           {copiedId === m.id ? 'Copied!' : 'Copy Invite'}
                         </button>
-                        <button
-                          onClick={() => handleWhatsAppShare(m)}
-                          className="bg-emerald-950/60 hover:bg-emerald-800 text-emerald-300 border border-emerald-800/50 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1 cursor-pointer"
-                        >
+                        <button onClick={() => handleWhatsAppShare(m)} className="bg-emerald-950/60 hover:bg-emerald-800 text-emerald-300 border border-emerald-800/50 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1 cursor-pointer">
                           <Share2 size={12} /> WhatsApp
                         </button>
                         <a
@@ -838,36 +935,13 @@ export default function AdminMeetingsPage() {
                             <div key={log.id} className="bg-slate-900/40 border border-slate-800/80 rounded-lg p-3 text-xs space-y-1">
                               <div className="flex flex-wrap justify-between items-center gap-2">
                                 <span className="font-bold text-white flex items-center gap-1.5">
-                                  {log.actionType === 'closed' ? (
-                                    <CheckCircle2 size={13} className="text-emerald-400" />
-                                  ) : (
-                                    <ArrowRightCircle size={13} className="text-vedicana-gold" />
-                                  )}
+                                  {log.actionType === 'closed' ? <CheckCircle2 size={13} className="text-emerald-400" /> : <ArrowRightCircle size={13} className="text-vedicana-gold" />}
                                   {log.author}
-                                  <span className="text-[10px] font-normal uppercase tracking-wider text-slate-400">
-                                    ({log.actionType})
-                                  </span>
+                                  <span className="text-[10px] font-normal uppercase tracking-wider text-slate-400">({log.actionType})</span>
                                 </span>
-                                <span className="text-[10px] text-slate-500">
-                                  {new Date(log.timestamp).toLocaleString('en-IN')}
-                                </span>
+                                <span className="text-[10px] text-slate-500">{new Date(log.timestamp).toLocaleString('en-IN')}</span>
                               </div>
                               <p className="text-slate-300 leading-relaxed whitespace-pre-line">{log.discussion}</p>
-                              {log.nextTask && (
-                                <p className="text-[11px] text-amber-300">
-                                  <strong>Next Task:</strong> {log.nextTask} ({log.nextAssignee} — {log.nextDate} {log.nextTime})
-                                </p>
-                              )}
-                              {log.markedTo?.length > 0 && (
-                                <div className="flex flex-wrap gap-1 pt-0.5">
-                                  <span className="text-[10px] text-slate-500">Marked to:</span>
-                                  {log.markedTo.map((tag) => (
-                                    <span key={tag} className="text-[10px] bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded">
-                                      {tag}
-                                    </span>
-                                  ))}
-                                </div>
-                              )}
                             </div>
                           ))}
                         </div>
@@ -881,13 +955,13 @@ export default function AdminMeetingsPage() {
         </>
       )}
 
-      {/* CREATE MEETING MODAL */}
+      {/* CREATE MEETING & MULTI-TASK MODAL */}
       {showCreateModal && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-2xl p-6 space-y-5 shadow-2xl my-8" style={{ colorScheme: 'dark' }}>
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
-                <Video size={18} className="text-vedicana-gold" /> Schedule Meeting &amp; Assign Task
+                <Video size={18} className="text-vedicana-gold" /> Schedule Meeting &amp; Assign Tasks
               </h3>
               <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white cursor-pointer">
                 <X size={20} />
@@ -897,12 +971,12 @@ export default function AdminMeetingsPage() {
             <form onSubmit={handleCreateSubmit} className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2 space-y-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase">Meeting / Task Title *</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase">Meeting / Assignment Title *</label>
                   <input
                     required
                     value={newForm.title}
                     onChange={(e) => setNewForm({ ...newForm, title: e.target.value })}
-                    placeholder="e.g. Business Partnership Discussion — Emyris Everyday"
+                    placeholder="e.g. Field Visit & Distributor Follow-Up"
                     className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
                   />
                 </div>
@@ -914,9 +988,7 @@ export default function AdminMeetingsPage() {
                       type="button"
                       onClick={() => setNewForm({ ...newForm, meetingType: 'individual' })}
                       className={`py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer ${
-                        newForm.meetingType === 'individual'
-                          ? 'bg-vedicana-green/20 border-vedicana-green text-white'
-                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                        newForm.meetingType === 'individual' ? 'bg-vedicana-green/20 border-vedicana-green text-white' : 'bg-slate-900 border-slate-700 text-slate-400'
                       }`}
                     >
                       <User size={14} /> Individual (1-on-1)
@@ -925,9 +997,7 @@ export default function AdminMeetingsPage() {
                       type="button"
                       onClick={() => setNewForm({ ...newForm, meetingType: 'team' })}
                       className={`py-2 px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-2 cursor-pointer ${
-                        newForm.meetingType === 'team'
-                          ? 'bg-vedicana-green/20 border-vedicana-green text-white'
-                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                        newForm.meetingType === 'team' ? 'bg-vedicana-green/20 border-vedicana-green text-white' : 'bg-slate-900 border-slate-700 text-slate-400'
                       }`}
                     >
                       <Users size={14} /> Team Meeting
@@ -935,35 +1005,20 @@ export default function AdminMeetingsPage() {
                   </div>
                 </div>
 
-                {/* Team Member Multi-Select Dropdown when Team Meeting */}
                 {newForm.meetingType === 'team' && (
                   <div className="md:col-span-2 space-y-1.5 bg-slate-900/50 border border-slate-800 p-3.5 rounded-lg">
                     <div className="flex justify-between items-center">
-                      <label className="text-xs font-bold text-vedicana-gold uppercase">
-                        Select Team Members to Invite &amp; Mail
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowCreateModal(false);
-                          setActiveView('team');
-                        }}
-                        className="text-[11px] text-emerald-400 hover:underline cursor-pointer"
-                      >
+                      <label className="text-xs font-bold text-vedicana-gold uppercase">Select Team Members to Invite &amp; Mail</label>
+                      <button type="button" onClick={() => { setShowCreateModal(false); setActiveView('team'); }} className="text-[11px] text-emerald-400 hover:underline cursor-pointer">
                         + Add / Manage Team Members
                       </button>
                     </div>
-                    <TeamMemberMultiSelect
-                      members={teamMembers}
-                      selectedIds={selectedTeamIds}
-                      onChange={handleTeamSelectCreate}
-                      placeholder="Search & tick multiple team members..."
-                    />
+                    <TeamMemberMultiSelect members={teamMembers} selectedIds={selectedTeamIds} onChange={handleTeamSelectCreate} placeholder="Search & tick multiple team members..." />
                   </div>
                 )}
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase">Assigned To (Mr. X) *</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase">Name of Person (Assigned To) *</label>
                   <input
                     required
                     value={newForm.assignedTo}
@@ -994,7 +1049,7 @@ export default function AdminMeetingsPage() {
                   />
                 </div>
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase">Participant Email(s) (Comma-separated)</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase">Participant Email(s)</label>
                   <input
                     value={newForm.meetingWithEmail}
                     onChange={(e) => setNewForm({ ...newForm, meetingWithEmail: e.target.value })}
@@ -1004,7 +1059,7 @@ export default function AdminMeetingsPage() {
                 </div>
 
                 <div className="space-y-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase">Calendar Date *</label>
+                  <label className="text-xs font-bold text-slate-400 uppercase">Assigned Date *</label>
                   <input
                     required
                     type="date"
@@ -1026,16 +1081,83 @@ export default function AdminMeetingsPage() {
                   />
                 </div>
 
+                {/* Numbered Tasks Assigned (1, 2, 3, 4...) */}
+                <div className="md:col-span-2 space-y-2 bg-slate-900/50 border border-slate-800 p-3.5 rounded-lg">
+                  <div className="flex justify-between items-center">
+                    <label className="text-xs font-bold text-vedicana-gold uppercase">Tasks Assigned (1, 2, 3...)</label>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setNewForm({
+                          ...newForm,
+                          taskItems: [...newForm.taskItems, { title: '', followUpDate: newForm.meetingDate, frequency: '' }],
+                        })
+                      }
+                      className="text-[11px] text-emerald-400 hover:underline font-semibold cursor-pointer"
+                    >
+                      + Add Task Row
+                    </button>
+                  </div>
+                  <div className="space-y-2">
+                    {newForm.taskItems.map((item, idx) => (
+                      <div key={idx} className="grid grid-cols-1 sm:grid-cols-12 gap-2 items-center">
+                        <span className="sm:col-span-1 text-xs font-mono text-slate-400">{idx + 1}.</span>
+                        <input
+                          value={item.title}
+                          onChange={(e) => {
+                            const updated = [...newForm.taskItems];
+                            updated[idx].title = e.target.value;
+                            setNewForm({ ...newForm, taskItems: updated });
+                          }}
+                          placeholder="e.g. Meet X / Collection / Retail Visit"
+                          className="sm:col-span-5 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white"
+                        />
+                        <input
+                          type="date"
+                          style={{ colorScheme: 'dark' }}
+                          value={item.followUpDate}
+                          onChange={(e) => {
+                            const updated = [...newForm.taskItems];
+                            updated[idx].followUpDate = e.target.value;
+                            setNewForm({ ...newForm, taskItems: updated });
+                          }}
+                          className="sm:col-span-3 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white"
+                        />
+                        <input
+                          value={item.frequency}
+                          onChange={(e) => {
+                            const updated = [...newForm.taskItems];
+                            updated[idx].frequency = e.target.value;
+                            setNewForm({ ...newForm, taskItems: updated });
+                          }}
+                          placeholder="or Weekly"
+                          className="sm:col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white"
+                        />
+                        {newForm.taskItems.length > 1 && (
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setNewForm({
+                                ...newForm,
+                                taskItems: newForm.taskItems.filter((_, i) => i !== idx),
+                              })
+                            }
+                            className="sm:col-span-1 text-red-400 hover:text-red-300 cursor-pointer flex justify-center"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Google Meet */}
                 <div className="md:col-span-2 space-y-2 bg-slate-900/50 border border-slate-800 p-3.5 rounded-lg">
                   <div className="flex flex-wrap justify-between items-center gap-2">
                     <label className="text-xs font-bold text-slate-300 uppercase">One-Time Google Meet Link (Emyris Everyday)</label>
                     <div className="flex flex-wrap gap-2">
-                      <a
-                        href="https://meet.google.com/new"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="bg-vedicana-green hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded flex items-center gap-1"
-                      >
+                      <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer" className="bg-vedicana-green hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded flex items-center gap-1">
                         <Video size={12} /> Create Instant Google Meet
                       </a>
                       <a
@@ -1062,37 +1184,6 @@ export default function AdminMeetingsPage() {
                   />
                 </div>
 
-                <div className="md:col-span-2 space-y-1">
-                  <label className="text-xs font-bold text-slate-400 uppercase">Agenda / Task Objective</label>
-                  <textarea
-                    rows={3}
-                    value={newForm.agenda}
-                    onChange={(e) => setNewForm({ ...newForm, agenda: e.target.value })}
-                    placeholder="What needs to be discussed and achieved in this meeting..."
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-vedicana-green"
-                  />
-                </div>
-
-                <div className="md:col-span-2 space-y-1.5">
-                  <label className="text-xs font-bold text-slate-400 uppercase">Mark To (Visibility / Escalation)</label>
-                  <div className="flex flex-wrap gap-2">
-                    {MARK_TO_OPTIONS.map((opt) => (
-                      <button
-                        key={opt}
-                        type="button"
-                        onClick={() => toggleMarkTo(newForm.markedTo, (val) => setNewForm({ ...newForm, markedTo: val }), opt)}
-                        className={`text-xs px-3 py-1 rounded-full border cursor-pointer ${
-                          newForm.markedTo.includes(opt)
-                            ? 'bg-vedicana-green/20 border-vedicana-green text-emerald-300 font-semibold'
-                            : 'bg-slate-900 border-slate-700 text-slate-400'
-                        }`}
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
                 <div className="md:col-span-2 flex items-center gap-2 pt-1">
                   <input
                     id="send-invite-new"
@@ -1102,25 +1193,17 @@ export default function AdminMeetingsPage() {
                     className="rounded border-slate-600 bg-slate-900 text-vedicana-green"
                   />
                   <label htmlFor="send-invite-new" className="text-xs text-slate-300 cursor-pointer">
-                    Forward Google Meet link &amp; schedule via Email to participant(s) immediately
+                    Forward Google Meet link &amp; assigned tasks via Email immediately
                   </label>
                 </div>
               </div>
 
               <div className="flex justify-end gap-3 border-t border-slate-800 pt-4">
-                <button
-                  type="button"
-                  onClick={() => setShowCreateModal(false)}
-                  className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white cursor-pointer"
-                >
+                <button type="button" onClick={() => setShowCreateModal(false)} className="px-4 py-2 rounded-lg text-xs font-semibold text-slate-400 hover:text-white cursor-pointer">
                   Cancel
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingNew}
-                  className="bg-vedicana-green hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50"
-                >
-                  {savingNew ? 'Saving...' : 'Save Meeting & Task'}
+                <button type="submit" disabled={savingNew} className="bg-vedicana-green hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50">
+                  {savingNew ? 'Saving...' : 'Save Meeting & Tasks'}
                 </button>
               </div>
             </form>
@@ -1134,97 +1217,44 @@ export default function AdminMeetingsPage() {
           <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-lg p-6 space-y-4 shadow-2xl my-8" style={{ colorScheme: 'dark' }}>
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-base font-serif font-bold text-white">Reschedule &amp; Forward Meet Link</h3>
-              <button onClick={() => setRescheduleTarget(null)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X size={18} />
-              </button>
+              <button onClick={() => setRescheduleTarget(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
             </div>
 
             <form onSubmit={(e) => handleRescheduleSubmit(e, 'reschedule')} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
                   <label className="text-[11px] font-bold text-slate-400 uppercase">New Date</label>
-                  <input
-                    type="date"
-                    required
-                    style={{ colorScheme: 'dark' }}
-                    value={rescheduleForm.meetingDate}
-                    onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetingDate: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                  />
+                  <input type="date" required style={{ colorScheme: 'dark' }} value={rescheduleForm.meetingDate} onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetingDate: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
                 </div>
                 <div>
                   <label className="text-[11px] font-bold text-slate-400 uppercase">New Time</label>
-                  <input
-                    type="time"
-                    required
-                    style={{ colorScheme: 'dark' }}
-                    value={rescheduleForm.meetingTime}
-                    onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetingTime: e.target.value })}
-                    className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                  />
+                  <input type="time" required style={{ colorScheme: 'dark' }} value={rescheduleForm.meetingTime} onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetingTime: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
                 </div>
               </div>
-
               <div>
                 <div className="flex justify-between items-center">
                   <label className="text-[11px] font-bold text-slate-400 uppercase">Google Meet Link</label>
-                  <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer" className="text-[11px] text-emerald-400 hover:underline">
-                    + Generate New Meet Link
-                  </a>
+                  <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer" className="text-[11px] text-emerald-400 hover:underline">+ Generate New Meet Link</a>
                 </div>
-                <input
-                  value={rescheduleForm.meetLink}
-                  onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetLink: e.target.value })}
-                  placeholder="https://meet.google.com/..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-emerald-300 font-mono mt-1"
-                />
+                <input value={rescheduleForm.meetLink} onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetLink: e.target.value })} placeholder="https://meet.google.com/..." className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-emerald-300 font-mono mt-1" />
               </div>
-
               <div>
                 <label className="text-[11px] font-bold text-slate-400 uppercase">Participant Email(s)</label>
-                <input
-                  value={rescheduleForm.meetingWithEmail}
-                  onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetingWithEmail: e.target.value })}
-                  placeholder="client@example.com, colleague@emyris.com"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                />
+                <input value={rescheduleForm.meetingWithEmail} onChange={(e) => setRescheduleForm({ ...rescheduleForm, meetingWithEmail: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
               </div>
-
               {teamMembers.length > 0 && (
                 <div className="space-y-1">
                   <label className="text-[11px] font-bold text-slate-400 uppercase">Forward to Team Members</label>
-                  <TeamMemberMultiSelect
-                    members={teamMembers}
-                    selectedIds={rescheduleTeamIds}
-                    onChange={handleTeamSelectReschedule}
-                    placeholder="Select team members to forward..."
-                  />
+                  <TeamMemberMultiSelect members={teamMembers} selectedIds={rescheduleTeamIds} onChange={handleTeamSelectReschedule} placeholder="Select team members to forward..." />
                 </div>
               )}
-
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase">Extra Emails (Comma-separated)</label>
-                <input
-                  value={rescheduleForm.extraEmails}
-                  onChange={(e) => setRescheduleForm({ ...rescheduleForm, extraEmails: e.target.value })}
-                  placeholder="manager@emyris.com"
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                />
+                <label className="text-[11px] font-bold text-slate-400 uppercase">Extra Emails</label>
+                <input value={rescheduleForm.extraEmails} onChange={(e) => setRescheduleForm({ ...rescheduleForm, extraEmails: e.target.value })} placeholder="manager@emyris.com" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
               </div>
-
               <div className="flex justify-end gap-2 border-t border-slate-800 pt-3">
-                <button
-                  type="button"
-                  onClick={() => setRescheduleTarget(null)}
-                  className="px-3.5 py-2 text-xs text-slate-400 hover:text-white cursor-pointer"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="submit"
-                  disabled={savingReschedule}
-                  className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer"
-                >
+                <button type="button" onClick={() => setRescheduleTarget(null)} className="px-3.5 py-2 text-xs text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+                <button type="submit" disabled={savingReschedule} className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold flex items-center gap-1.5 cursor-pointer">
                   <Send size={13} /> {savingReschedule ? 'Saving...' : 'Save & Forward Invite'}
                 </button>
               </div>
@@ -1233,40 +1263,62 @@ export default function AdminMeetingsPage() {
         </div>
       )}
 
-      {/* DISCUSSION UPDATE & TASK PROGRESSION MODAL */}
-      {updateTarget && (
+      {/* INDIVIDUAL TASK ITEM UPDATE MODAL (from Calendar Flow / Excel Sheet) */}
+      {taskUpdateTarget && (
         <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
           <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-6 space-y-4 shadow-2xl my-8" style={{ colorScheme: 'dark' }}>
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
-              <h3 className="text-base font-serif font-bold text-white">
-                Update Discussion &amp; Task Outcome — {updateTarget.title}
-              </h3>
-              <button onClick={() => setUpdateTarget(null)} className="text-slate-400 hover:text-white cursor-pointer">
-                <X size={18} />
-              </button>
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-vedicana-gold">Task Flow Update</span>
+                <h3 className="text-base font-serif font-bold text-white">{taskUpdateTarget.task.title}</h3>
+              </div>
+              <button onClick={() => setTaskUpdateTarget(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
             </div>
 
-            <form onSubmit={handleDiscussionSubmit} className="space-y-4">
+            <form onSubmit={handleTaskUpdateSubmit} className="space-y-3.5">
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase">Updated By (e.g. Mr. X)</label>
-                <input
-                  required
-                  value={updateForm.author}
-                  onChange={(e) => setUpdateForm({ ...updateForm, author: e.target.value })}
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                />
+                <label className="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">Assigned Task Accomplishment Process</label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                  {[
+                    { key: 'scheduled', label: 'Scheduled' },
+                    { key: 'continuing', label: 'Continuing' },
+                    { key: 'postponed', label: 'Postponed' },
+                    { key: 'closed', label: 'Complete & Closed' },
+                  ].map((opt) => (
+                    <button
+                      key={opt.key}
+                      type="button"
+                      onClick={() => setTaskUpdateForm({ ...taskUpdateForm, status: opt.key })}
+                      className={`py-2 px-2.5 rounded-lg border text-[11px] font-bold cursor-pointer ${
+                        taskUpdateForm.status === opt.key
+                          ? 'bg-vedicana-green/20 border-vedicana-green text-white'
+                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Follow Up Dt</label>
+                  <input type="date" style={{ colorScheme: 'dark' }} value={taskUpdateForm.followUpDate} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, followUpDate: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">or Frequency</label>
+                  <input value={taskUpdateForm.frequency} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, frequency: e.target.value })} placeholder="e.g. Weekly" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1" />
+                </div>
+                <div>
+                  <label className="text-[10px] font-bold text-amber-400 uppercase">Next Dt (if Postponed / Continuing)</label>
+                  <input type="date" style={{ colorScheme: 'dark' }} value={taskUpdateForm.nextDate} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, nextDate: e.target.value })} className="w-full bg-slate-900 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1" />
+                </div>
               </div>
 
               <div>
-                <label className="text-[11px] font-bold text-slate-400 uppercase">Discussion Summary *</label>
-                <textarea
-                  required
-                  rows={3}
-                  value={updateForm.discussion}
-                  onChange={(e) => setUpdateForm({ ...updateForm, discussion: e.target.value })}
-                  placeholder="Enter what was discussed with Mr. Y, key decisions, and outcome..."
-                  className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                />
+                <label className="text-[11px] font-bold text-slate-400 uppercase">Discussion / Accomplishment Note</label>
+                <textarea rows={3} value={taskUpdateForm.discussion} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, discussion: e.target.value })} placeholder="e.g. Met X and discussed order plan..." className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
               </div>
 
               <div>
@@ -1276,11 +1328,9 @@ export default function AdminMeetingsPage() {
                     <button
                       key={opt}
                       type="button"
-                      onClick={() => toggleMarkTo(updateForm.markedTo, (val) => setUpdateForm({ ...updateForm, markedTo: val }), opt)}
+                      onClick={() => toggleMarkTo(taskUpdateForm.markedTo, (val) => setTaskUpdateForm({ ...taskUpdateForm, markedTo: val }), opt)}
                       className={`text-xs px-3 py-1 rounded-full border cursor-pointer ${
-                        updateForm.markedTo.includes(opt)
-                          ? 'bg-vedicana-green/20 border-vedicana-green text-emerald-300 font-semibold'
-                          : 'bg-slate-900 border-slate-700 text-slate-400'
+                        taskUpdateForm.markedTo.includes(opt) ? 'bg-vedicana-green/20 border-vedicana-green text-emerald-300 font-semibold' : 'bg-slate-900 border-slate-700 text-slate-400'
                       }`}
                     >
                       {opt}
@@ -1289,132 +1339,94 @@ export default function AdminMeetingsPage() {
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <label className="text-[11px] font-bold text-slate-400 uppercase block">Task Decision</label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setUpdateForm({ ...updateForm, outcome: 'continue' })}
-                    className={`py-2.5 px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                      updateForm.outcome === 'continue'
-                        ? 'bg-amber-950/50 border-amber-500 text-amber-300'
-                        : 'bg-slate-900 border-slate-700 text-slate-400'
-                    }`}
-                  >
-                    <ArrowRightCircle size={14} /> Assign Follow-Up Task
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setUpdateForm({ ...updateForm, outcome: 'close' })}
-                    className={`py-2.5 px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                      updateForm.outcome === 'close'
-                        ? 'bg-emerald-950/60 border-emerald-500 text-emerald-300'
-                        : 'bg-slate-900 border-slate-700 text-slate-400'
-                    }`}
-                  >
-                    <CheckCircle2 size={14} /> Goal Achieved — Close
-                  </button>
-                </div>
-              </div>
-
-              {updateForm.outcome === 'continue' && (
-                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-3.5 space-y-3">
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-400 uppercase">Next Follow-Up Task *</label>
-                    <input
-                      required
-                      value={updateForm.nextTask}
-                      onChange={(e) => setUpdateForm({ ...updateForm, nextTask: e.target.value })}
-                      placeholder="e.g. Send revised quotation and schedule demo"
-                      className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1"
-                    />
-                  </div>
-                  <div className="grid grid-cols-3 gap-2">
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase">Assign To</label>
-                      <input
-                        value={updateForm.nextAssignee}
-                        onChange={(e) => setUpdateForm({ ...updateForm, nextAssignee: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase">Next Date</label>
-                      <input
-                        type="date"
-                        style={{ colorScheme: 'dark' }}
-                        value={updateForm.nextDate}
-                        onChange={(e) => setUpdateForm({ ...updateForm, nextDate: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1"
-                      />
-                    </div>
-                    <div>
-                      <label className="text-[10px] font-bold text-slate-400 uppercase">Next Time</label>
-                      <input
-                        type="time"
-                        style={{ colorScheme: 'dark' }}
-                        value={updateForm.nextTime}
-                        onChange={(e) => setUpdateForm({ ...updateForm, nextTime: e.target.value })}
-                        className="w-full bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1"
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
               <div className="space-y-2 border-t border-slate-800 pt-3">
                 <div className="flex items-center gap-2">
-                  <input
-                    id="send-update-email"
-                    type="checkbox"
-                    checked={updateForm.sendEmail}
-                    onChange={(e) => setUpdateForm({ ...updateForm, sendEmail: e.target.checked })}
-                    className="rounded border-slate-600 bg-slate-900 text-vedicana-green"
-                  />
-                  <label htmlFor="send-update-email" className="text-xs text-slate-300 cursor-pointer">
-                    Email this discussion update to Manager / Colleagues / Admin
-                  </label>
+                  <input id="send-task-email" type="checkbox" checked={taskUpdateForm.sendEmail} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, sendEmail: e.target.checked })} className="rounded border-slate-600 bg-slate-900 text-vedicana-green" />
+                  <label htmlFor="send-task-email" className="text-xs text-slate-300 cursor-pointer">Email this task update to selected recipients</label>
                 </div>
-                {updateForm.sendEmail && (
+                {taskUpdateForm.sendEmail && (
                   <div className="space-y-2">
                     {teamMembers.length > 0 && (
-                      <TeamMemberMultiSelect
-                        members={teamMembers}
-                        selectedIds={updateNotifyIds}
-                        onChange={handleTeamSelectUpdate}
-                        placeholder="Select team members to email..."
-                      />
+                      <TeamMemberMultiSelect members={teamMembers} selectedIds={taskUpdateNotifyIds} onChange={handleTeamSelectTaskUpdate} placeholder="Select team members to email..." />
                     )}
-                    <input
-                      value={updateForm.notifyEmails}
-                      onChange={(e) => setUpdateForm({ ...updateForm, notifyEmails: e.target.value })}
-                      placeholder="manager@emyris.com, admin@vedicana.com"
-                      className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
-                    />
+                    <input value={taskUpdateForm.notifyEmails} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, notifyEmails: e.target.value })} placeholder="manager@emyris.com, admin@vedicana.com" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
                   </div>
                 )}
               </div>
 
               <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setUpdateTarget(null)}
-                  className="px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer"
-                >
-                  Cancel
+                <button type="button" onClick={() => setTaskUpdateTarget(null)} className="px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+                <button type="submit" disabled={savingTaskUpdate} className="bg-vedicana-green hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50">
+                  {savingTaskUpdate ? 'Saving...' : 'Save Task Update'}
                 </button>
-                <button
-                  type="submit"
-                  disabled={savingUpdate}
-                  className={`px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider text-white cursor-pointer disabled:opacity-50 ${
-                    updateForm.outcome === 'close' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-vedicana-green hover:bg-emerald-700'
-                  }`}
-                >
-                  {savingUpdate
-                    ? 'Saving...'
-                    : updateForm.outcome === 'close'
-                    ? 'Goal Achieved & Close'
-                    : 'Save Update & Assign Task'}
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MEETING-LEVEL DISCUSSION UPDATE MODAL */}
+      {updateTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-6 space-y-4 shadow-2xl my-8" style={{ colorScheme: 'dark' }}>
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <h3 className="text-base font-serif font-bold text-white">Update Discussion &amp; Task Outcome — {updateTarget.title}</h3>
+              <button onClick={() => setUpdateTarget(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
+            </div>
+
+            <form onSubmit={handleDiscussionSubmit} className="space-y-4">
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 uppercase">Updated By (e.g. Mr. X)</label>
+                <input required value={updateForm.author} onChange={(e) => setUpdateForm({ ...updateForm, author: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 uppercase">Discussion Summary *</label>
+                <textarea required rows={3} value={updateForm.discussion} onChange={(e) => setUpdateForm({ ...updateForm, discussion: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white mt-1" />
+              </div>
+              <div>
+                <label className="text-[11px] font-bold text-slate-400 uppercase block mb-1.5">Mark Update To</label>
+                <div className="flex flex-wrap gap-2">
+                  {MARK_TO_OPTIONS.map((opt) => (
+                    <button key={opt} type="button" onClick={() => toggleMarkTo(updateForm.markedTo, (val) => setUpdateForm({ ...updateForm, markedTo: val }), opt)} className={`text-xs px-3 py-1 rounded-full border cursor-pointer ${updateForm.markedTo.includes(opt) ? 'bg-vedicana-green/20 border-vedicana-green text-emerald-300 font-semibold' : 'bg-slate-900 border-slate-700 text-slate-400'}`}>
+                      {opt}
+                    </button>
+                  ))}
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <button type="button" onClick={() => setUpdateForm({ ...updateForm, outcome: 'continue' })} className={`py-2.5 px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${updateForm.outcome === 'continue' ? 'bg-amber-950/50 border-amber-500 text-amber-300' : 'bg-slate-900 border-slate-700 text-slate-400'}`}>
+                  <ArrowRightCircle size={14} /> Assign Follow-Up Task
+                </button>
+                <button type="button" onClick={() => setUpdateForm({ ...updateForm, outcome: 'close' })} className={`py-2.5 px-3 rounded-lg border text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer ${updateForm.outcome === 'close' ? 'bg-emerald-950/60 border-emerald-500 text-emerald-300' : 'bg-slate-900 border-slate-700 text-slate-400'}`}>
+                  <CheckCircle2 size={14} /> Goal Achieved — Close
+                </button>
+              </div>
+              {updateForm.outcome === 'continue' && (
+                <div className="bg-slate-900/60 border border-slate-800 rounded-lg p-3.5 space-y-3">
+                  <input required value={updateForm.nextTask} onChange={(e) => setUpdateForm({ ...updateForm, nextTask: e.target.value })} placeholder="Next Follow-Up Task *" className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+                  <div className="grid grid-cols-3 gap-2">
+                    <input value={updateForm.nextAssignee} onChange={(e) => setUpdateForm({ ...updateForm, nextAssignee: e.target.value })} className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                    <input type="date" style={{ colorScheme: 'dark' }} value={updateForm.nextDate} onChange={(e) => setUpdateForm({ ...updateForm, nextDate: e.target.value })} className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                    <input type="time" style={{ colorScheme: 'dark' }} value={updateForm.nextTime} onChange={(e) => setUpdateForm({ ...updateForm, nextTime: e.target.value })} className="bg-slate-950 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white" />
+                  </div>
+                </div>
+              )}
+              <div className="space-y-2 border-t border-slate-800 pt-3">
+                <div className="flex items-center gap-2">
+                  <input id="send-update-email" type="checkbox" checked={updateForm.sendEmail} onChange={(e) => setUpdateForm({ ...updateForm, sendEmail: e.target.checked })} className="rounded border-slate-600 bg-slate-900 text-vedicana-green" />
+                  <label htmlFor="send-update-email" className="text-xs text-slate-300 cursor-pointer">Email this discussion update to Manager / Colleagues / Admin</label>
+                </div>
+                {updateForm.sendEmail && (
+                  <div className="space-y-2">
+                    {teamMembers.length > 0 && <TeamMemberMultiSelect members={teamMembers} selectedIds={updateNotifyIds} onChange={handleTeamSelectUpdate} placeholder="Select team members to email..." />}
+                    <input value={updateForm.notifyEmails} onChange={(e) => setUpdateForm({ ...updateForm, notifyEmails: e.target.value })} placeholder="manager@emyris.com" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+                  </div>
+                )}
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <button type="button" onClick={() => setUpdateTarget(null)} className="px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer">Cancel</button>
+                <button type="submit" disabled={savingUpdate} className="bg-vedicana-green hover:bg-emerald-700 text-white px-5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer disabled:opacity-50">
+                  {savingUpdate ? 'Saving...' : 'Save Discussion Update'}
                 </button>
               </div>
             </form>

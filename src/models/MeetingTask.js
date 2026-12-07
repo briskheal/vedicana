@@ -63,6 +63,11 @@ const MeetingTask = sequelize.define('MeetingTask', {
     allowNull: false,
     defaultValue: '[]',
   },
+  taskItems: {
+    type: DataTypes.TEXT, // JSON array of numbered tasks: { id, title, followUpDate, frequency, status, nextDate, discussion, markedTo, updatedAt }
+    allowNull: false,
+    defaultValue: '[]',
+  },
   closedAt: {
     type: DataTypes.DATE,
     allowNull: true,

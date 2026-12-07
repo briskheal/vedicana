@@ -6,16 +6,37 @@ const { MeetingTask } = models;
 
 function serializeMeeting(row) {
   const plain = row.get ? row.get({ plain: true }) : row;
+  const markedTo = (() => { try { return JSON.parse(plain.markedTo || '[]'); } catch { return []; } })();
+  const updatesLog = (() => { try { return JSON.parse(plain.updatesLog || '[]'); } catch { return []; } })();
+  let taskItems = (() => { try { return JSON.parse(plain.taskItems || '[]'); } catch { return []; } })();
+
+  if (!Array.isArray(taskItems) || taskItems.length === 0) {
+    taskItems = [
+      {
+        id: `task-${plain.id}-1`,
+        title: plain.agenda || plain.title,
+        followUpDate: plain.meetingDate,
+        frequency: '',
+        status: plain.status === 'closed' ? 'closed' : plain.status === 'follow_up' ? 'continuing' : 'scheduled',
+        nextDate: '',
+        discussion: '',
+        markedTo,
+        updatedAt: plain.updatedAt,
+      },
+    ];
+  }
+
   return {
     ...plain,
-    markedTo: (() => { try { return JSON.parse(plain.markedTo || '[]'); } catch { return []; } })(),
-    updatesLog: (() => { try { return JSON.parse(plain.updatesLog || '[]'); } catch { return []; } })(),
+    markedTo,
+    updatesLog,
+    taskItems,
   };
 }
 
 export async function PUT(request, { params }) {
   try {
-    await MeetingTask.sync();
+    await MeetingTask.sync({ alter: true });
     const { id } = await params;
     const meeting = await MeetingTask.findByPk(id);
     if (!meeting) {
@@ -23,9 +44,9 @@ export async function PUT(request, { params }) {
     }
 
     const body = await request.json();
-    const currentLogs = (() => {
-      try { return JSON.parse(meeting.updatesLog || '[]'); } catch { return []; }
-    })();
+    const serialized = serializeMeeting(meeting);
+    const currentLogs = serialized.updatesLog;
+    const currentTasks = serialized.taskItems;
 
     let emailResult = { sent: false };
 
@@ -45,7 +66,7 @@ export async function PUT(request, { params }) {
           body.action === 'forward'
             ? `Meeting invite forwarded for ${nextDate} at ${nextTime}.`
             : `Meeting rescheduled to ${nextDate} at ${nextTime}.`,
-        markedTo: (() => { try { return JSON.parse(meeting.markedTo || '[]'); } catch { return []; } })(),
+        markedTo: serialized.markedTo,
         meetingDate: nextDate,
         meetingTime: nextTime,
         meetLink: nextLink,
@@ -83,12 +104,101 @@ export async function PUT(request, { params }) {
       return NextResponse.json({ meeting: serializeMeeting(meeting), emailResult });
     }
 
+    if (body.action === 'add_task_item') {
+      const { title, followUpDate, frequency = '', status = 'scheduled', nextDate = '' } = body;
+      if (!title?.trim()) {
+        return NextResponse.json({ error: 'Task title is required' }, { status: 400 });
+      }
+      const newTask = {
+        id: `task-${Date.now()}`,
+        title: title.trim(),
+        followUpDate: followUpDate || meeting.meetingDate,
+        frequency: frequency.trim(),
+        status,
+        nextDate,
+        discussion: '',
+        markedTo: serialized.markedTo,
+        updatedAt: new Date().toISOString(),
+      };
+      const updatedTasks = [...currentTasks, newTask];
+      await meeting.update({
+        taskItems: JSON.stringify(updatedTasks),
+        status: meeting.status === 'closed' ? 'follow_up' : meeting.status,
+      });
+      return NextResponse.json({ meeting: serializeMeeting(meeting) });
+    }
+
+    if (body.action === 'update_task_item') {
+      const { taskId, status, followUpDate, frequency, nextDate, discussion, markedTo, author, sendEmail, notifyEmails } = body;
+      const updatedTasks = currentTasks.map((t) => {
+        if (t.id !== taskId) return t;
+        return {
+          ...t,
+          status: status ?? t.status,
+          followUpDate: followUpDate !== undefined ? followUpDate : t.followUpDate,
+          frequency: frequency !== undefined ? frequency : t.frequency,
+          nextDate: nextDate !== undefined ? nextDate : t.nextDate,
+          discussion: discussion !== undefined ? discussion : t.discussion,
+          markedTo: Array.isArray(markedTo) ? markedTo : t.markedTo,
+          updatedAt: new Date().toISOString(),
+        };
+      });
+
+      const targetTask = updatedTasks.find((t) => t.id === taskId);
+      const allClosed = updatedTasks.length > 0 && updatedTasks.every((t) => t.status === 'closed');
+      const parentStatus = allClosed ? 'closed' : 'follow_up';
+
+      const logEntry = {
+        id: `log-${Date.now()}`,
+        timestamp: new Date().toISOString(),
+        author: (author || meeting.assignedTo).trim(),
+        actionType: status === 'closed' ? 'closed' : status === 'postponed' ? 'postponed' : 'update',
+        discussion: `[Task: ${targetTask?.title || ''}] ${discussion || `Status set to ${status}`}${nextDate ? ` (Next Date: ${nextDate})` : ''}`,
+        markedTo: Array.isArray(markedTo) ? markedTo : serialized.markedTo,
+        nextDate: nextDate || '',
+      };
+
+      await meeting.update({
+        taskItems: JSON.stringify(updatedTasks),
+        status: parentStatus,
+        closedAt: allClosed ? new Date() : null,
+        updatesLog: JSON.stringify([logEntry, ...currentLogs]),
+      });
+
+      if (sendEmail && (notifyEmails || meeting.assignedToEmail)) {
+        try {
+          emailResult = await sendMeetingNotification({
+            toEmails: [notifyEmails, meeting.assignedToEmail],
+            subject: `[Task ${status === 'closed' ? 'Completed' : 'Update'}] ${meeting.title} — ${targetTask?.title || ''}`,
+            htmlBody: `
+              <p><strong>Person:</strong> ${meeting.assignedTo}</p>
+              <p><strong>Task:</strong> ${targetTask?.title || ''}</p>
+              <p><strong>Accomplishment Status:</strong> ${status}</p>
+              ${nextDate ? `<p><strong>Next Follow-Up Date:</strong> ${nextDate}</p>` : ''}
+              ${discussion ? `<p><strong>Discussion Note:</strong> ${discussion}</p>` : ''}
+              <p><strong>Marked To:</strong> ${(Array.isArray(markedTo) ? markedTo : []).join(', ') || 'Team'}</p>
+            `,
+          });
+        } catch (mailErr) {
+          console.error('[API Admin Task Update] Email error:', mailErr);
+        }
+      }
+
+      return NextResponse.json({ meeting: serializeMeeting(meeting), emailResult });
+    }
+
+    if (body.action === 'delete_task_item') {
+      const updatedTasks = currentTasks.filter((t) => t.id !== body.taskId);
+      await meeting.update({ taskItems: JSON.stringify(updatedTasks) });
+      return NextResponse.json({ meeting: serializeMeeting(meeting) });
+    }
+
     if (body.action === 'add_update') {
       const {
         author = meeting.assignedTo,
         discussion,
         markedTo = [],
-        outcome = 'continue', // 'continue' | 'close'
+        outcome = 'continue',
         nextTask = '',
         nextAssignee = meeting.assignedTo,
         nextDate = meeting.meetingDate,
@@ -128,7 +238,27 @@ export async function PUT(request, { params }) {
         if (nextAssignee) updateFields.assignedTo = nextAssignee.trim();
         if (nextDate) updateFields.meetingDate = nextDate;
         if (nextTime) updateFields.meetingTime = nextTime;
-        if (nextTask) updateFields.agenda = nextTask.trim();
+        if (nextTask) {
+          updateFields.agenda = nextTask.trim();
+          updateFields.taskItems = JSON.stringify([
+            ...currentTasks,
+            {
+              id: `task-${Date.now()}`,
+              title: nextTask.trim(),
+              followUpDate: nextDate,
+              frequency: '',
+              status: 'continuing',
+              nextDate,
+              discussion: discussion.trim(),
+              markedTo: Array.isArray(markedTo) ? markedTo : [],
+              updatedAt: new Date().toISOString(),
+            },
+          ]);
+        }
+      } else {
+        updateFields.taskItems = JSON.stringify(
+          currentTasks.map((t) => ({ ...t, status: 'closed', updatedAt: new Date().toISOString() }))
+        );
       }
 
       await meeting.update(updateFields);

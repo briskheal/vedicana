@@ -37,15 +37,21 @@ export default function WorkspacePage() {
     name: '', email: '', phone: '', designation: '', location: '', category: 'Colleagues',
   });
 
+  // Saved default Google Meet link
+  const [defaultMeetLink, setDefaultMeetLink] = useState('https://meet.google.com/ddz-giwv-who');
+  const [savingDefaultLink, setSavingDefaultLink] = useState(false);
+  const [savedLinkNotice, setSavedLinkNotice] = useState(false);
+
   // Create Meeting / Multi-Task Modal (Admin only)
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [savingNew, setSavingNew] = useState(false);
+  const [createError, setCreateError] = useState('');
   const [selectedTeamIds, setSelectedTeamIds] = useState([]);
   const todayStr = new Date().toISOString().split('T')[0];
   const [newForm, setNewForm] = useState({
     title: '', meetingType: 'individual', assignedTo: '', assignedToEmail: '',
     meetingWith: '', meetingWithEmail: '', meetingDate: todayStr, meetingTime: '11:00',
-    meetLink: '', agenda: '', markedTo: ['Admin'], sendInvite: false,
+    meetLink: 'https://meet.google.com/ddz-giwv-who', agenda: '', markedTo: ['Admin'], sendInvite: false,
     taskItems: [{ title: '', followUpDate: todayStr, frequency: '' }],
   });
 
@@ -80,10 +86,11 @@ export default function WorkspacePage() {
   const loadData = async () => {
     try {
       setLoading(true);
-      const [meRes, mRes, tRes] = await Promise.all([
+      const [meRes, mRes, tRes, sRes] = await Promise.all([
         fetch('/api/workspace/auth/me'),
         fetch('/api/workspace/meetings'),
         fetch('/api/workspace/team-members'),
+        fetch('/api/workspace/settings'),
       ]);
 
       if (meRes.status === 401) {
@@ -104,6 +111,13 @@ export default function WorkspacePage() {
         const tData = await tRes.json();
         setTeamMembers(tData.members || []);
         setPendingUsers(tData.pendingUsers || []);
+      }
+      if (sRes.ok) {
+        const sData = await sRes.json();
+        if (typeof sData.defaultMeetLink === 'string') {
+          setDefaultMeetLink(sData.defaultMeetLink);
+          setNewForm((prev) => ({ ...prev, meetLink: sData.defaultMeetLink }));
+        }
       }
     } catch (err) {
       console.error('Failed to fetch workspace data:', err);
@@ -265,6 +279,11 @@ export default function WorkspacePage() {
 
   const handleCreateSubmit = async (e) => {
     e.preventDefault();
+    setCreateError('');
+    if (!newForm.title.trim() || !newForm.assignedTo.trim() || !newForm.meetingWith.trim() || !newForm.meetingDate || !newForm.meetingTime) {
+      setCreateError('Please fill Meeting / Assignment Title, Assigned To, Meeting With, Date, and Time.');
+      return;
+    }
     try {
       setSavingNew(true);
       const res = await fetch('/api/workspace/meetings', {
@@ -280,13 +299,33 @@ export default function WorkspacePage() {
       setNewForm({
         title: '', meetingType: 'individual', assignedTo: '', assignedToEmail: '',
         meetingWith: '', meetingWithEmail: '', meetingDate: todayStr, meetingTime: '11:00',
-        meetLink: '', agenda: '', markedTo: ['Admin'], sendInvite: false,
+        meetLink: defaultMeetLink, agenda: '', markedTo: ['Admin'], sendInvite: false,
         taskItems: [{ title: '', followUpDate: todayStr, frequency: '' }],
       });
     } catch (err) {
-      alert(err.message);
+      setCreateError(err.message || 'Failed to save meeting & tasks');
     } finally {
       setSavingNew(false);
+    }
+  };
+
+  const handleSaveDefaultMeetLink = async () => {
+    try {
+      setSavingDefaultLink(true);
+      const res = await fetch('/api/workspace/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ defaultMeetLink: newForm.meetLink.trim() }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save default link');
+      setDefaultMeetLink(data.defaultMeetLink);
+      setSavedLinkNotice(true);
+      setTimeout(() => setSavedLinkNotice(false), 2500);
+    } catch (err) {
+      alert(err.message);
+    } finally {
+      setSavingDefaultLink(false);
     }
   };
 
@@ -295,7 +334,7 @@ export default function WorkspacePage() {
     setRescheduleTeamIds([]);
     setRescheduleForm({
       meetingDate: meeting.meetingDate, meetingTime: meeting.meetingTime,
-      meetLink: meeting.meetLink || '', assignedToEmail: meeting.assignedToEmail || '',
+      meetLink: meeting.meetLink || defaultMeetLink || '', assignedToEmail: meeting.assignedToEmail || '',
       meetingWithEmail: meeting.meetingWithEmail || '', extraEmails: '', sendInvite: true,
     });
   };
@@ -885,8 +924,8 @@ export default function WorkspacePage() {
 
       {/* CREATE MODAL (Admin Only) */}
       {showCreateModal && isAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-2xl p-6 space-y-5 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-2xl p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
                 <Video size={18} className="text-vedicana-gold" /> Schedule Meeting &amp; Assign Tasks
@@ -894,7 +933,7 @@ export default function WorkspacePage() {
               <button onClick={() => setShowCreateModal(false)} className="text-slate-400 hover:text-white cursor-pointer"><X size={20} /></button>
             </div>
 
-            <form onSubmit={handleCreateSubmit} className="space-y-4">
+            <form onSubmit={handleCreateSubmit} noValidate className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="md:col-span-2 space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase">Meeting / Assignment Title *</label>
@@ -923,7 +962,7 @@ export default function WorkspacePage() {
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase">Assignee Email</label>
-                  <input type="email" value={newForm.assignedToEmail} onChange={(e) => setNewForm({ ...newForm, assignedToEmail: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+                  <input type="text" value={newForm.assignedToEmail} onChange={(e) => setNewForm({ ...newForm, assignedToEmail: e.target.value })} placeholder="email@domain.com" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
                 </div>
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase">Meeting With *</label>
@@ -964,8 +1003,18 @@ export default function WorkspacePage() {
 
                 <div className="md:col-span-2 space-y-2 bg-slate-900/50 border border-slate-800 p-3.5 rounded-lg">
                   <div className="flex flex-wrap justify-between items-center gap-2">
-                    <label className="text-xs font-bold text-slate-300 uppercase">One-Time Google Meet Link</label>
-                    <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer" className="bg-vedicana-green hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded flex items-center gap-1"><Video size={12} /> Create Instant Google Meet</a>
+                    <label className="text-xs font-bold text-slate-300 uppercase">Google Meet Link (Saved Default)</label>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={handleSaveDefaultMeetLink}
+                        disabled={savingDefaultLink}
+                        className="bg-slate-800 hover:bg-slate-700 border border-slate-600 text-emerald-300 text-[11px] font-bold px-2.5 py-1 rounded cursor-pointer"
+                      >
+                        {savingDefaultLink ? 'Saving...' : savedLinkNotice ? '✓ Saved Default' : 'Save as Default'}
+                      </button>
+                      <a href="https://meet.google.com/new" target="_blank" rel="noopener noreferrer" className="bg-vedicana-green hover:bg-emerald-700 text-white text-[11px] font-bold px-2.5 py-1 rounded flex items-center gap-1"><Video size={12} /> Create Instant Google Meet</a>
+                    </div>
                   </div>
                   <input value={newForm.meetLink} onChange={(e) => setNewForm({ ...newForm, meetLink: e.target.value })} placeholder="https://meet.google.com/..." className="w-full bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-xs text-emerald-300 font-mono" />
                 </div>
@@ -975,6 +1024,12 @@ export default function WorkspacePage() {
                   <label htmlFor="ws-send-invite" className="text-xs text-slate-300 cursor-pointer">Forward Google Meet link &amp; assigned tasks via Email immediately</label>
                 </div>
               </div>
+
+              {createError && (
+                <div className="bg-red-950/60 border border-red-800/80 text-red-200 px-3 py-2 rounded-lg text-xs">
+                  {createError}
+                </div>
+              )}
 
               <div className="flex justify-end gap-3 border-t border-slate-800 pt-4">
                 <button type="button" onClick={() => setShowCreateModal(false)} className="px-4 py-2 text-xs text-slate-400 hover:text-white cursor-pointer">Cancel</button>
@@ -987,8 +1042,8 @@ export default function WorkspacePage() {
 
       {/* RESCHEDULE / FORWARD MODAL */}
       {rescheduleTarget && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-lg p-6 space-y-4 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-lg p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-base font-serif font-bold text-white">Reschedule &amp; Forward Meet Link</h3>
               <button onClick={() => setRescheduleTarget(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
@@ -1017,8 +1072,8 @@ export default function WorkspacePage() {
 
       {/* INDIVIDUAL TASK ITEM UPDATE MODAL */}
       {taskUpdateTarget && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-6 space-y-4 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-vedicana-gold">Task Flow Update</span>
@@ -1069,8 +1124,8 @@ export default function WorkspacePage() {
 
       {/* MEETING DISCUSSION UPDATE MODAL */}
       {updateTarget && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-6 space-y-4 shadow-2xl my-8">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-base font-serif font-bold text-white">Update Discussion — {updateTarget.title}</h3>
               <button onClick={() => setUpdateTarget(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>

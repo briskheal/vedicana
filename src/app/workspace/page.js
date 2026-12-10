@@ -670,53 +670,53 @@ export default function WorkspacePage() {
       {/* Main Workspace Body */}
       <main className="max-w-7xl w-full mx-auto p-3 sm:p-5 space-y-4 flex-1">
         {/* View Switcher & Primary Action */}
-        <div className="flex flex-col xl:flex-row justify-between items-start xl:items-center gap-3 bg-[#1e293b] p-4 rounded-xl border border-slate-800 shadow-sm">
-          <div>
-            <h1 className="text-lg sm:text-xl font-serif text-white font-bold flex items-center gap-2">
-              <Video className="text-vedicana-gold" size={18} />
+        <div className="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-3 bg-[#1e293b] p-3.5 sm:p-4 rounded-xl border border-slate-800 shadow-sm">
+          <div className="min-w-0">
+            <h1 className="text-base sm:text-lg font-serif text-white font-bold flex items-center gap-2">
+              <Video className="text-vedicana-gold flex-shrink-0" size={18} />
               Meeting Updates &amp; Task Assignment
             </h1>
-            <p className="text-slate-400 text-[11px] sm:text-xs mt-0.5">
+            <p className="text-slate-400 text-[11px] mt-0.5">
               {isAdmin
                 ? 'Schedule meetings, assign tasks, approve team members, and monitor completion.'
                 : 'View your assigned tasks & meetings, join Google Meet, and post discussion updates.'}
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap lg:flex-nowrap items-center gap-1.5 flex-shrink-0">
             <button
               onClick={() => setActiveView('calendar')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
                 activeView === 'calendar' ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
               }`}
             >
-              <Calendar size={14} /> Calendar Flow
+              <Calendar size={13} /> Calendar Flow
             </button>
             <button
               onClick={() => setActiveView('sheet')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
                 activeView === 'sheet' ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
               }`}
             >
-              <Table2 size={14} /> Task Flow Sheet
+              <Table2 size={13} /> Task Flow Sheet
             </button>
             <button
               onClick={() => setActiveView('meetings')}
-              className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
+              className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
                 activeView === 'meetings' ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
               }`}
             >
-              <LayoutList size={14} /> Meeting Cards ({meetings.length})
+              <LayoutList size={13} /> Meeting Cards ({meetings.length})
             </button>
             {isAdmin && (
               <>
                 <button
                   onClick={() => setActiveView('team')}
-                  className={`px-3.5 py-2 rounded-lg text-xs font-bold uppercase tracking-wider cursor-pointer border flex items-center gap-1.5 ${
+                  className={`px-2.5 py-1.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap cursor-pointer border flex items-center gap-1.5 ${
                     activeView === 'team' ? 'bg-slate-800 border-vedicana-gold text-vedicana-gold' : 'bg-slate-900 border-slate-700 text-slate-400 hover:text-white'
                   }`}
                 >
-                  <Users size={14} /> Team ({teamMembers.length})
+                  <Users size={13} /> Team ({teamMembers.length})
                   {pendingUsers.length > 0 && (
                     <span className="bg-amber-500 text-slate-950 text-[9px] px-1.5 rounded-full font-extrabold">
                       {pendingUsers.length}
@@ -732,9 +732,9 @@ export default function WorkspacePage() {
                     }));
                     setShowCreateModal(true);
                   }}
-                  className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg cursor-pointer"
+                  className="bg-vedicana-green hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-[11px] font-bold uppercase whitespace-nowrap flex items-center gap-1.5 shadow-lg cursor-pointer"
                 >
-                  <Plus size={15} /> Schedule / Assign
+                  <Plus size={14} /> Schedule / Assign
                 </button>
               </>
             )}

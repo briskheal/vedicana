@@ -114,6 +114,13 @@ export default function WorkspacePage() {
         const meData = await meRes.json();
         setCurrentUser(meData.user);
         if (meData.brand) setBrand(meData.brand);
+        if (meData.user) {
+          setNewForm((prev) => ({
+            ...prev,
+            assignedTo: prev.assignedTo || meData.user.name || '',
+            assignedToEmail: prev.assignedToEmail || meData.user.email || '',
+          }));
+        }
       }
       if (mRes.ok) {
         const mData = await mRes.json();
@@ -184,7 +191,15 @@ export default function WorkspacePage() {
     });
   }, [teamMembers, memberCategoryFilter, memberSearch]);
 
-  const buildGoogleCalendarUrl = ({ title, meetingDate, meetingTime, agenda, emails }) => {
+  const formatDDMMYYYY = (val) => {
+    const s = String(val || '').trim();
+    if (!s) return '';
+    const iso = s.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    if (iso) return `${iso[3]}-${iso[2]}-${iso[1]}`;
+    return s;
+  };
+
+  const buildGoogleCalendarUrl = ({ title, meetingDate, meetingTime, agenda, emails, taskItems = [] }) => {
     if (!meetingDate || !meetingTime) return 'https://calendar.google.com/calendar/render?action=TEMPLATE';
     const cleanDate = meetingDate.replace(/-/g, '');
     const [hh, mm] = meetingTime.split(':').map((n) => parseInt(n, 10) || 0);
@@ -197,6 +212,9 @@ export default function WorkspacePage() {
       dates: `${startStr}/${endStr}`,
       details: agenda || 'Scheduled via Team Workspace',
     });
+    const freqs = (taskItems || []).map((t) => String(t.frequency || '').toLowerCase());
+    if (freqs.some((f) => f.includes('daily'))) params.set('recur', 'RRULE:FREQ=DAILY');
+    else if (freqs.some((f) => f.includes('weekly'))) params.set('recur', 'RRULE:FREQ=WEEKLY');
     if (emails) params.set('add', emails);
     return `https://calendar.google.com/calendar/render?${params.toString()}`;
   };
@@ -207,7 +225,7 @@ export default function WorkspacePage() {
       `Topic: ${meeting.title}`,
       `Assigned To: ${meeting.assignedTo}`,
       `Meeting With: ${meeting.meetingWith}`,
-      `Date & Time: ${meeting.meetingDate} at ${meeting.meetingTime}`,
+      `Date & Time: ${formatDDMMYYYY(meeting.meetingDate)} at ${meeting.meetingTime}`,
       meeting.meetLink ? `Google Meet Link: ${meeting.meetLink}` : '',
       meeting.agenda ? `Agenda: ${meeting.agenda}` : '',
     ].filter(Boolean).join('\n');
@@ -222,7 +240,7 @@ export default function WorkspacePage() {
       `*Topic:* ${meeting.title}`,
       `*Assigned To:* ${meeting.assignedTo}`,
       `*Meeting With:* ${meeting.meetingWith}`,
-      `*Date & Time:* ${meeting.meetingDate} at ${meeting.meetingTime}`,
+      `*Date & Time:* ${formatDDMMYYYY(meeting.meetingDate)} at ${meeting.meetingTime}`,
       meeting.meetLink ? `*Google Meet:* ${meeting.meetLink}` : '',
     ].filter(Boolean).join('\n');
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
@@ -309,7 +327,8 @@ export default function WorkspacePage() {
       setShowCreateModal(false);
       setSelectedTeamIds([]);
       setNewForm({
-        title: '', meetingType: 'individual', assignedTo: '', assignedToEmail: '',
+        title: '', meetingType: 'individual',
+        assignedTo: currentUser?.name || '', assignedToEmail: currentUser?.email || '',
         meetingWith: '', meetingWithEmail: '', meetingDate: todayStr, meetingTime: '11:00',
         meetLink: defaultMeetLink, agenda: '', markedTo: ['Admin'], sendInvite: false,
         taskItems: [{ title: '', followUpDate: todayStr, frequency: '' }],
@@ -705,7 +724,14 @@ export default function WorkspacePage() {
                   )}
                 </button>
                 <button
-                  onClick={() => setShowCreateModal(true)}
+                  onClick={() => {
+                    setNewForm((prev) => ({
+                      ...prev,
+                      assignedTo: prev.assignedTo || currentUser?.name || '',
+                      assignedToEmail: prev.assignedToEmail || currentUser?.email || '',
+                    }));
+                    setShowCreateModal(true);
+                  }}
                   className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-2 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 shadow-lg cursor-pointer"
                 >
                   <Plus size={15} /> Schedule / Assign
@@ -964,7 +990,7 @@ export default function WorkspacePage() {
                           <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 text-xs text-slate-300">
                             <span><strong className="text-slate-400">Assigned To:</strong> {m.assignedTo}</span>
                             <span><strong className="text-slate-400">Meeting With:</strong> {m.meetingWith}</span>
-                            <span className="inline-flex items-center gap-1 text-vedicana-gold font-semibold"><Calendar size={13} /> {m.meetingDate}</span>
+                            <span className="inline-flex items-center gap-1 text-vedicana-gold font-semibold"><Calendar size={13} /> {formatDDMMYYYY(m.meetingDate)}</span>
                             <span className="inline-flex items-center gap-1 text-vedicana-gold font-semibold"><Clock size={13} /> {m.meetingTime}</span>
                           </div>
                         </div>
@@ -1015,11 +1041,53 @@ export default function WorkspacePage() {
                           <button onClick={() => handleWhatsAppShare(m)} className="bg-emerald-950/60 hover:bg-emerald-800 text-emerald-300 border border-emerald-800/50 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1 cursor-pointer">
                             <Share2 size={12} /> WhatsApp
                           </button>
-                          <a href={buildGoogleCalendarUrl({ title: m.title, meetingDate: m.meetingDate, meetingTime: m.meetingTime, agenda: `${m.agenda || ''}${m.meetLink ? `\nGoogle Meet: ${m.meetLink}` : ''}`, emails: [m.assignedToEmail, m.meetingWithEmail].filter(Boolean).join(',') })} target="_blank" rel="noopener noreferrer" className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1">
+                          <a href={buildGoogleCalendarUrl({ title: m.title, meetingDate: m.meetingDate, meetingTime: m.meetingTime, agenda: `${m.agenda || ''}${m.meetLink ? `\nGoogle Meet: ${m.meetLink}` : ''}`, emails: [m.assignedToEmail, m.meetingWithEmail].filter(Boolean).join(','), taskItems: m.taskItems || [] })} target="_blank" rel="noopener noreferrer" className="bg-slate-800 hover:bg-slate-700 text-slate-200 text-[11px] font-semibold px-3 py-1.5 rounded flex items-center gap-1">
                             <Calendar size={12} /> Google Calendar
                           </a>
                         </div>
                       </div>
+
+                      {m.taskItems?.length > 0 && (
+                        <div className="space-y-2 pt-1">
+                          <h4 className="text-[10px] font-bold uppercase tracking-wider text-vedicana-gold">Tasks Assigned ({m.taskItems.length})</h4>
+                          <div className="space-y-2">
+                            {m.taskItems.map((task, idx) => {
+                              const hist = Array.isArray(task.history) && task.history.length > 0
+                                ? task.history
+                                : (task.discussion ? [{ date: task.nextDate || task.followUpDate || m.meetingDate, note: task.discussion, status: task.status }] : []);
+                              return (
+                                <div key={task.id || idx} className="bg-slate-900/50 border border-slate-800 rounded-lg p-3 space-y-2">
+                                  <div className="flex flex-wrap justify-between items-center gap-2">
+                                    <div className="text-xs font-semibold text-white">
+                                      {idx + 1}. {task.title}
+                                      <span className="ml-2 text-[10px] uppercase px-2 py-0.5 rounded bg-slate-800 text-amber-300 border border-slate-700">{task.status || 'scheduled'}</span>
+                                      {task.frequency && <span className="ml-1.5 text-[10px] text-emerald-400">({task.frequency})</span>}
+                                    </div>
+                                    <div className="flex items-center gap-2 text-[11px] text-slate-400">
+                                      <span>Due: {formatDDMMYYYY(task.nextDate || task.followUpDate || m.meetingDate)}</span>
+                                      {task.status !== 'closed' && (
+                                        <button onClick={() => openTaskUpdateModal(m, task)} className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold text-[10px] px-2.5 py-1 rounded cursor-pointer">
+                                          Update Task
+                                        </button>
+                                      )}
+                                    </div>
+                                  </div>
+                                  {hist.length > 0 && (
+                                    <div className="flex gap-2 overflow-x-auto pb-1">
+                                      {hist.map((h, hIdx) => (
+                                        <div key={hIdx} className="min-w-[200px] max-w-[260px] flex-shrink-0 bg-slate-950/70 border border-slate-800 rounded-md p-2 text-[11px] space-y-1">
+                                          <div className="text-[10px] font-bold text-vedicana-gold">{formatDDMMYYYY(h.date || m.meetingDate)}</div>
+                                          <div className="text-slate-300 whitespace-pre-line">{h.note}</div>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
 
                       {m.updatesLog?.length > 0 && (
                         <div className="space-y-2 pt-1">
@@ -1051,8 +1119,8 @@ export default function WorkspacePage() {
 
       {/* CREATE MODAL (Admin Only) */}
       {showCreateModal && isAdmin && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-2xl p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-0 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border-0 sm:border border-slate-700 rounded-none sm:rounded-xl w-full max-w-2xl min-h-screen sm:min-h-0 p-4 sm:p-6 space-y-4 shadow-2xl sm:my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-lg font-serif font-bold text-white flex items-center gap-2">
                 <Video size={18} className="text-vedicana-gold" /> Schedule Meeting &amp; Assign Tasks
@@ -1076,12 +1144,15 @@ export default function WorkspacePage() {
                   </button>
                 </div>
 
-                {newForm.meetingType === 'team' && (
-                  <div className="md:col-span-2 space-y-1.5 bg-slate-900/50 border border-slate-800 p-3.5 rounded-lg">
-                    <label className="text-xs font-bold text-vedicana-gold uppercase">Select Team Members to Invite &amp; Mail</label>
-                    <TeamMemberMultiSelect members={teamMembers} selectedIds={selectedTeamIds} onChange={handleTeamSelectCreate} placeholder="Search & tick multiple team members..." />
-                  </div>
-                )}
+                <div className="md:col-span-2 bg-slate-900/70 border border-slate-800 rounded-lg px-3.5 py-2 flex flex-wrap justify-between items-center gap-2 text-xs">
+                  <span className="text-slate-400">ASSIGNED BY: <strong className="text-white">{currentUser?.name || newForm.assignedTo || 'Admin'}</strong></span>
+                  <span className="text-emerald-400 font-mono text-[11px]">{currentUser?.email || newForm.assignedToEmail}</span>
+                </div>
+
+                <div className="md:col-span-2 space-y-1.5 bg-slate-900/50 border border-slate-800 p-3.5 rounded-lg">
+                  <label className="text-xs font-bold text-vedicana-gold uppercase">Select Participants / Team Members (Individual or All)</label>
+                  <TeamMemberMultiSelect members={teamMembers} selectedIds={selectedTeamIds} onChange={handleTeamSelectCreate} placeholder="Search & tick team members..." />
+                </div>
 
                 <div className="space-y-1">
                   <label className="text-xs font-bold text-slate-400 uppercase">Name of Person (Assigned To) *</label>
@@ -1119,7 +1190,11 @@ export default function WorkspacePage() {
                         <span className="sm:col-span-1 text-xs font-mono text-slate-400">{idx + 1}.</span>
                         <input value={item.title} onChange={(e) => { const u = [...newForm.taskItems]; u[idx].title = e.target.value; setNewForm({ ...newForm, taskItems: u }); }} placeholder="Task description..." className="sm:col-span-5 bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-white" />
                         <input type="date" value={item.followUpDate} onChange={(e) => { const u = [...newForm.taskItems]; u[idx].followUpDate = e.target.value; setNewForm({ ...newForm, taskItems: u }); }} className="sm:col-span-3 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
-                        <input value={item.frequency} onChange={(e) => { const u = [...newForm.taskItems]; u[idx].frequency = e.target.value; setNewForm({ ...newForm, taskItems: u }); }} placeholder="or Weekly" className="sm:col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white" />
+                        <select value={item.frequency} onChange={(e) => { const u = [...newForm.taskItems]; u[idx].frequency = e.target.value; setNewForm({ ...newForm, taskItems: u }); }} className="sm:col-span-2 bg-slate-950 border border-slate-700 rounded px-2 py-1.5 text-xs text-white">
+                          <option value="">Once</option>
+                          <option value="Daily">Daily</option>
+                          <option value="Weekly">Weekly</option>
+                        </select>
                         {newForm.taskItems.length > 1 && (
                           <button type="button" onClick={() => setNewForm({ ...newForm, taskItems: newForm.taskItems.filter((_, i) => i !== idx) })} className="sm:col-span-1 text-red-400 cursor-pointer flex justify-center"><Trash2 size={13} /></button>
                         )}
@@ -1221,7 +1296,14 @@ export default function WorkspacePage() {
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div><label className="text-[10px] font-bold text-slate-400 uppercase">Follow Up Dt</label><input type="date" value={taskUpdateForm.followUpDate} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, followUpDate: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1" /></div>
-                <div><label className="text-[10px] font-bold text-slate-400 uppercase">Frequency</label><input value={taskUpdateForm.frequency} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, frequency: e.target.value })} placeholder="Weekly" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1" /></div>
+                <div>
+                  <label className="text-[10px] font-bold text-slate-400 uppercase">Frequency</label>
+                  <select value={taskUpdateForm.frequency} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, frequency: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1">
+                    <option value="">Once</option>
+                    <option value="Daily">Daily</option>
+                    <option value="Weekly">Weekly</option>
+                  </select>
+                </div>
                 <div><label className="text-[10px] font-bold text-amber-400 uppercase">Next Dt</label><input type="date" value={taskUpdateForm.nextDate} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, nextDate: e.target.value })} className="w-full bg-slate-900 border border-amber-700/60 rounded-lg px-2.5 py-1.5 text-xs text-white mt-1" /></div>
               </div>
               <textarea rows={3} value={taskUpdateForm.discussion} onChange={(e) => setTaskUpdateForm({ ...taskUpdateForm, discussion: e.target.value })} placeholder="Discussion / Accomplishment Note..." className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
@@ -1251,8 +1333,8 @@ export default function WorkspacePage() {
 
       {/* MEETING DISCUSSION UPDATE MODAL */}
       {updateTarget && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-xl p-4 sm:p-6 space-y-4 shadow-2xl my-auto">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-0 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border-0 sm:border border-slate-700 rounded-none sm:rounded-xl w-full max-w-xl min-h-screen sm:min-h-0 p-4 sm:p-6 space-y-4 shadow-2xl sm:my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-3">
               <h3 className="text-base font-serif font-bold text-white">Update Discussion — {updateTarget.title}</h3>
               <button onClick={() => setUpdateTarget(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
@@ -1300,8 +1382,8 @@ export default function WorkspacePage() {
 
       {/* MEETING NOTES, VOICE TRANSCRIPT & ACTION ITEMS MODAL */}
       {notesTarget && (
-        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
-          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-2xl p-4 sm:p-5 space-y-3.5 shadow-2xl my-auto">
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-0 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border-0 sm:border border-slate-700 rounded-none sm:rounded-xl w-full max-w-2xl min-h-screen sm:min-h-0 p-4 sm:p-5 space-y-3.5 shadow-2xl sm:my-auto">
             <div className="flex justify-between items-center border-b border-slate-800 pb-2.5">
               <div>
                 <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Built-In Meeting Notes &amp; Action Extractor</span>

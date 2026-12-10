@@ -128,17 +128,43 @@ export async function PUT(request, { params }) {
 
     if (body.action === 'update_task_item') {
       const { taskId, status, followUpDate, frequency, nextDate, discussion, markedTo, author, sendEmail, notifyEmails } = body;
+      const authorName = (author || user.name || meeting.assignedTo || 'Admin').trim();
+      const nowIso = new Date().toISOString();
       const updatedTasks = currentTasks.map((t) => {
         if (t.id !== taskId) return t;
+        const existingHistory = Array.isArray(t.history)
+          ? [...t.history]
+          : (t.discussion
+              ? [{
+                  date: t.nextDate || t.followUpDate || meeting.meetingDate,
+                  note: t.discussion,
+                  status: t.status || 'scheduled',
+                  author: authorName,
+                  timestamp: t.updatedAt || nowIso,
+                }]
+              : []);
+        const cleanNote = String(discussion || '').trim();
+        const nextStatus = status ?? t.status;
+        const entryDate = nextDate || followUpDate || t.followUpDate || meeting.meetingDate;
+        if (cleanNote || nextStatus) {
+          existingHistory.push({
+            date: entryDate,
+            note: cleanNote || `Status set to ${nextStatus}`,
+            status: nextStatus,
+            author: authorName,
+            timestamp: nowIso,
+          });
+        }
         return {
           ...t,
-          status: status ?? t.status,
+          status: nextStatus,
           followUpDate: followUpDate !== undefined ? followUpDate : t.followUpDate,
           frequency: frequency !== undefined ? frequency : t.frequency,
           nextDate: nextDate !== undefined ? nextDate : t.nextDate,
-          discussion: discussion !== undefined ? discussion : t.discussion,
+          discussion: cleanNote || t.discussion,
+          history: existingHistory,
           markedTo: Array.isArray(markedTo) ? markedTo : t.markedTo,
-          updatedAt: new Date().toISOString(),
+          updatedAt: nowIso,
         };
       });
 

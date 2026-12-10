@@ -111,12 +111,15 @@ export default function TeamMemberMultiSelect({
             </div>
             <div className="flex justify-between items-center text-[10px] text-slate-400 px-0.5">
               <span>{selectedMembers.length} selected</span>
-              <div className="flex gap-3">
+              <div className="flex items-center gap-3">
                 <button type="button" onClick={selectAllFiltered} className="text-emerald-400 hover:underline cursor-pointer">
                   Select All
                 </button>
                 <button type="button" onClick={clearAll} className="text-red-400 hover:underline cursor-pointer">
                   Clear
+                </button>
+                <button type="button" onClick={() => setOpen(false)} className="bg-vedicana-green text-white font-bold px-2.5 py-0.5 rounded cursor-pointer">
+                  Done
                 </button>
               </div>
             </div>

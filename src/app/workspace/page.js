@@ -1,12 +1,12 @@
 'use client';
 
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import {
   Video, Calendar, Clock, Users, User, Plus, ExternalLink, Copy, Check,
   Send, MessageSquarePlus, CheckCircle2, ArrowRightCircle, Trash2, Edit3,
   RefreshCw, Search, RotateCcw, Share2, X, UserPlus, Table2, LayoutList,
-  LogOut, Shield, LayoutDashboard
+  LogOut, Shield, LayoutDashboard, Mic, MicOff, Sparkles, FileText
 } from 'lucide-react';
 import TeamMemberMultiSelect from '../../components/TeamMemberMultiSelect.js';
 import MeetingsFlowCalendar from '../../components/MeetingsFlowCalendar.js';
@@ -82,6 +82,18 @@ export default function WorkspacePage() {
     discussion: '', markedTo: ['Manager', 'Admin'], author: '', sendEmail: false, notifyEmails: '',
   });
   const [savingTaskUpdate, setSavingTaskUpdate] = useState(false);
+
+  // Meeting Notes, Voice Transcript & Action Items Modal
+  const [notesTarget, setNotesTarget] = useState(null);
+  const [notesRaw, setNotesRaw] = useState('');
+  const [notesSummary, setNotesSummary] = useState('');
+  const [notesActionItems, setNotesActionItems] = useState([]);
+  const [extractingNotes, setExtractingNotes] = useState(false);
+  const [savingNotes, setSavingNotes] = useState(false);
+  const [notesSendEmail, setNotesSendEmail] = useState(false);
+  const [notesError, setNotesError] = useState('');
+  const [isListening, setIsListening] = useState(false);
+  const recognitionRef = useRef(null);
 
   const loadData = async () => {
     try {
@@ -337,6 +349,118 @@ export default function WorkspacePage() {
       meetLink: meeting.meetLink || defaultMeetLink || '', assignedToEmail: meeting.assignedToEmail || '',
       meetingWithEmail: meeting.meetingWithEmail || '', extraEmails: '', sendInvite: true,
     });
+  };
+
+  const stopVoiceCapture = () => {
+    if (recognitionRef.current) {
+      try { recognitionRef.current.stop(); } catch {}
+      recognitionRef.current = null;
+    }
+    setIsListening(false);
+  };
+
+  const openNotesModal = (meeting) => {
+    stopVoiceCapture();
+    setNotesTarget(meeting);
+    setNotesRaw('');
+    setNotesSummary('');
+    setNotesActionItems([]);
+    setNotesSendEmail(false);
+    setNotesError('');
+  };
+
+  const toggleVoiceCapture = () => {
+    if (isListening) {
+      stopVoiceCapture();
+      return;
+    }
+    const SpeechRecognition = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition);
+    if (!SpeechRecognition) {
+      setNotesError('Live voice dictation is supported in Chrome / Edge. You can still paste or type notes below.');
+      return;
+    }
+    setNotesError('');
+    const recognition = new SpeechRecognition();
+    recognition.continuous = true;
+    recognition.interimResults = false;
+    recognition.lang = 'en-IN';
+    recognition.onresult = (event) => {
+      let chunk = '';
+      for (let i = event.resultIndex; i < event.results.length; i++) {
+        if (event.results[i].isFinal) {
+          chunk += event.results[i][0].transcript + ' ';
+        }
+      }
+      if (chunk.trim()) {
+        setNotesRaw((prev) => (prev ? `${prev.trim()}\n${chunk.trim()}` : chunk.trim()));
+      }
+    };
+    recognition.onerror = (ev) => {
+      if (ev.error !== 'aborted') {
+        setNotesError(`Mic stopped (${ev.error}). You can type or paste notes directly.`);
+      }
+      setIsListening(false);
+    };
+    recognition.onend = () => {
+      setIsListening(false);
+    };
+    recognitionRef.current = recognition;
+    recognition.start();
+    setIsListening(true);
+  };
+
+  const handleExtractNotes = async () => {
+    if (!notesTarget) return;
+    setNotesError('');
+    if (!notesRaw.trim()) {
+      setNotesError('Please dictate, type, or paste meeting notes first.');
+      return;
+    }
+    try {
+      setExtractingNotes(true);
+      const res = await fetch(`/api/workspace/meetings/${notesTarget.id}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'extract', rawNotes: notesRaw }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to extract notes');
+      setNotesSummary(data.summary || '');
+      setNotesActionItems(data.actionItems || []);
+    } catch (err) {
+      setNotesError(err.message);
+    } finally {
+      setExtractingNotes(false);
+    }
+  };
+
+  const handleSaveNotes = async (e) => {
+    e.preventDefault();
+    if (!notesTarget) return;
+    setNotesError('');
+    try {
+      setSavingNotes(true);
+      stopVoiceCapture();
+      const res = await fetch(`/api/workspace/meetings/${notesTarget.id}/notes`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mode: 'save',
+          rawNotes: notesRaw,
+          summary: notesSummary,
+          actionItems: notesActionItems,
+          sendEmail: notesSendEmail,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Failed to save meeting notes');
+      setMeetings((prev) => prev.map((m) => (m.id === notesTarget.id ? data.meeting : m)));
+      setNotesTarget(null);
+    } catch (err) {
+      setNotesError(err.message);
+    } finally {
+      setSavingNotes(false);
+    }
   };
 
   const handleRescheduleSubmit = async (e) => {
@@ -855,6 +979,9 @@ export default function WorkspacePage() {
                               <RotateCcw size={13} /> Reopen Task
                             </button>
                           ) : null}
+                          <button onClick={() => openNotesModal(m)} className="bg-emerald-950/60 hover:bg-emerald-900/70 text-emerald-300 border border-emerald-700/60 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
+                            <FileText size={13} /> Notes &amp; Actions
+                          </button>
                           <button onClick={() => openReschedule(m)} className="bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-xs font-semibold px-3 py-2 rounded-lg flex items-center gap-1.5 cursor-pointer">
                             <Edit3 size={13} /> Reschedule / Forward
                           </button>
@@ -1165,6 +1292,140 @@ export default function WorkspacePage() {
               <div className="flex justify-end gap-2 pt-2">
                 <button type="button" onClick={() => setUpdateTarget(null)} className="px-4 py-2 text-xs text-slate-400 cursor-pointer">Cancel</button>
                 <button type="submit" disabled={savingUpdate} className="bg-vedicana-green text-white px-5 py-2 rounded-lg text-xs font-bold uppercase cursor-pointer">{savingUpdate ? 'Saving...' : 'Save Discussion Update'}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MEETING NOTES, VOICE TRANSCRIPT & ACTION ITEMS MODAL */}
+      {notesTarget && (
+        <div className="fixed inset-0 z-50 bg-black/70 backdrop-blur-xs flex items-start justify-center p-3 sm:p-4 overflow-y-auto">
+          <div className="bg-[#1e293b] border border-slate-700 rounded-xl w-full max-w-2xl p-4 sm:p-5 space-y-3.5 shadow-2xl my-auto">
+            <div className="flex justify-between items-center border-b border-slate-800 pb-2.5">
+              <div>
+                <span className="text-[10px] font-bold uppercase tracking-wider text-emerald-400">Built-In Meeting Notes &amp; Action Extractor</span>
+                <h3 className="text-sm sm:text-base font-serif font-bold text-white">{notesTarget.title}</h3>
+              </div>
+              <button onClick={() => { stopVoiceCapture(); setNotesTarget(null); }} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
+            </div>
+
+            <form onSubmit={handleSaveNotes} className="space-y-3">
+              <div className="flex flex-wrap justify-between items-center gap-2">
+                <label className="text-[11px] font-bold text-slate-300 uppercase">Dictate or Paste Meeting Notes / Transcript</label>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={toggleVoiceCapture}
+                    className={`text-[11px] font-bold px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer ${isListening ? 'bg-red-600 text-white animate-pulse' : 'bg-slate-800 hover:bg-slate-700 text-emerald-300 border border-slate-600'}`}
+                  >
+                    {isListening ? <><MicOff size={12} /> Stop Mic</> : <><Mic size={12} /> Start Live Mic</>}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExtractNotes}
+                    disabled={extractingNotes}
+                    className="bg-vedicana-gold hover:bg-amber-400 text-slate-950 text-[11px] font-bold px-2.5 py-1 rounded flex items-center gap-1 cursor-pointer"
+                  >
+                    <Sparkles size={12} /> {extractingNotes ? 'Extracting...' : 'Extract Summary & Tasks'}
+                  </button>
+                </div>
+              </div>
+
+              <textarea
+                rows={4}
+                value={notesRaw}
+                onChange={(e) => setNotesRaw(e.target.value)}
+                placeholder="Click 'Start Live Mic' during your Google Meet or paste notes/action items here (e.g. '- Follow up with CME visited Drs', '- Review collection by Friday')..."
+                className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white"
+              />
+
+              {(notesSummary || notesActionItems.length > 0) && (
+                <div className="space-y-2.5 bg-slate-900/60 border border-slate-800 rounded-lg p-3">
+                  <div>
+                    <label className="text-[10px] font-bold text-slate-400 uppercase">Meeting Summary</label>
+                    <textarea
+                      rows={2}
+                      value={notesSummary}
+                      onChange={(e) => setNotesSummary(e.target.value)}
+                      className="w-full bg-slate-950 border border-slate-700 rounded px-2.5 py-1.5 text-xs text-slate-200 mt-1"
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between items-center">
+                      <label className="text-[10px] font-bold text-vedicana-gold uppercase">Extracted Action Items ({notesActionItems.filter((t) => t.selected !== false).length} selected)</label>
+                      <button
+                        type="button"
+                        onClick={() => setNotesActionItems([...notesActionItems, { selected: true, title: '', followUpDate: notesTarget.meetingDate || todayStr, frequency: '' }])}
+                        className="text-[11px] text-emerald-400 hover:underline font-semibold cursor-pointer"
+                      >
+                        + Add Row
+                      </button>
+                    </div>
+                    {notesActionItems.map((item, idx) => (
+                      <div key={idx} className="grid grid-cols-12 gap-1.5 items-center">
+                        <input
+                          type="checkbox"
+                          checked={item.selected !== false}
+                          onChange={(e) => {
+                            const u = [...notesActionItems];
+                            u[idx].selected = e.target.checked;
+                            setNotesActionItems(u);
+                          }}
+                          className="col-span-1"
+                        />
+                        <input
+                          value={item.title}
+                          onChange={(e) => {
+                            const u = [...notesActionItems];
+                            u[idx].title = e.target.value;
+                            setNotesActionItems(u);
+                          }}
+                          placeholder="Action item..."
+                          className="col-span-6 bg-slate-950 border border-slate-700 rounded px-2 py-1 text-xs text-white"
+                        />
+                        <input
+                          type="date"
+                          value={item.followUpDate || ''}
+                          onChange={(e) => {
+                            const u = [...notesActionItems];
+                            u[idx].followUpDate = e.target.value;
+                            setNotesActionItems(u);
+                          }}
+                          className="col-span-3 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-white"
+                        />
+                        <input
+                          value={item.frequency || ''}
+                          onChange={(e) => {
+                            const u = [...notesActionItems];
+                            u[idx].frequency = e.target.value;
+                            setNotesActionItems(u);
+                          }}
+                          placeholder="Weekly"
+                          className="col-span-2 bg-slate-950 border border-slate-700 rounded px-1.5 py-1 text-[11px] text-white"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex items-center gap-2">
+                <input id="ws-notes-email" type="checkbox" checked={notesSendEmail} onChange={(e) => setNotesSendEmail(e.target.checked)} />
+                <label htmlFor="ws-notes-email" className="text-xs text-slate-300 cursor-pointer">Email summary &amp; added tasks to meeting participants</label>
+              </div>
+
+              {notesError && (
+                <div className="bg-red-950/60 border border-red-800/80 text-red-200 px-3 py-2 rounded-lg text-xs">
+                  {notesError}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onClick={() => { stopVoiceCapture(); setNotesTarget(null); }} className="px-3.5 py-1.5 text-xs text-slate-400 cursor-pointer">Cancel</button>
+                <button type="submit" disabled={savingNotes} className="bg-vedicana-green hover:bg-emerald-700 text-white px-4 py-1.5 rounded-lg text-xs font-bold uppercase cursor-pointer">
+                  {savingNotes ? 'Saving...' : 'Save Notes & Add Tasks'}
+                </button>
               </div>
             </form>
           </div>

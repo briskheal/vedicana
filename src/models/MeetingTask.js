@@ -8,7 +8,7 @@ const MeetingTask = sequelize.define('MeetingTask', {
     primaryKey: true,
   },
   title: {
-    type: DataTypes.STRING,
+    type: DataTypes.TEXT,
     allowNull: false,
   },
   meetingType: {
@@ -17,19 +17,19 @@ const MeetingTask = sequelize.define('MeetingTask', {
     defaultValue: 'individual',
   },
   assignedTo: {
-    type: DataTypes.STRING, // e.g., Mr. X
+    type: DataTypes.TEXT, // e.g., Mr. X
     allowNull: false,
   },
   assignedToEmail: {
-    type: DataTypes.STRING,
+    type: DataTypes.TEXT,
     allowNull: true,
   },
   meetingWith: {
-    type: DataTypes.STRING, // e.g., Mr. Y or Team names
+    type: DataTypes.TEXT, // e.g., Mr. Y or Team names
     allowNull: false,
   },
   meetingWithEmail: {
-    type: DataTypes.STRING, // comma-separated emails
+    type: DataTypes.TEXT, // comma-separated emails
     allowNull: true,
   },
   meetingDate: {
@@ -41,7 +41,7 @@ const MeetingTask = sequelize.define('MeetingTask', {
     allowNull: false,
   },
   meetLink: {
-    type: DataTypes.STRING,
+    type: DataTypes.TEXT,
     allowNull: true,
   },
   agenda: {

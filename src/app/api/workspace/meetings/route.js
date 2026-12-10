@@ -8,7 +8,24 @@ const { MeetingTask } = models;
 let synced = false;
 async function ensureTable() {
   if (!synced) {
-    await MeetingTask.sync({ alter: true });
+    await MeetingTask.sync({ alter: true }).catch((err) => {
+      console.error('[Vedicana MeetingTask sync warning]', err.message);
+    });
+    if (MeetingTask.sequelize && MeetingTask.sequelize.getDialect() === 'postgres') {
+      const rawTbl = MeetingTask.getTableName();
+      const tbl = typeof rawTbl === 'object'
+        ? `"${rawTbl.schema || 'public'}"."${rawTbl.tableName}"`
+        : `"${rawTbl}"`;
+      for (const col of ['title', 'assignedTo', 'assignedToEmail', 'meetingWith', 'meetingWithEmail', 'meetLink']) {
+        try {
+          await MeetingTask.sequelize.query(
+            `ALTER TABLE ${tbl} ALTER COLUMN "${col}" TYPE TEXT USING "${col}"::text;`
+          );
+        } catch (err) {
+          console.error(`[Vedicana ALTER COLUMN ${tbl}.${col}]`, err.message);
+        }
+      }
+    }
     synced = true;
   }
 }

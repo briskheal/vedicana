@@ -41,6 +41,7 @@ export default function CheckoutPage() {
     billingFirstName: '',
     billingLastName: '',
     billingCompanyName: '',
+    billingGst: '',
     billingCountry: 'India',
     billingAddress: '',
     billingCity: '',
@@ -361,6 +362,10 @@ export default function CheckoutPage() {
                   <select name="billingCountry" value={formData.billingCountry} onChange={handleInputChange} className="w-full border border-gray-200 rounded-md px-2.5 py-1.5 text-sm focus:ring-1 focus:ring-vedicana-green bg-gray-50/40 pointer-events-none text-gray-500">
                     <option value="India">India</option>
                   </select>
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">GSTIN / GST Number (optional)</label>
+                  <input type="text" name="billingGst" maxLength={15} placeholder="e.g. 36AAICE7936N1ZX (Leave blank if not applicable)" value={formData.billingGst} onChange={(e) => setFormData((prev) => ({ ...prev, billingGst: e.target.value.toUpperCase() }))} className="w-full border border-gray-200 rounded-md px-2.5 py-1.5 text-sm font-mono uppercase bg-gray-50/20 hover:bg-white focus:bg-white focus:ring-1 focus:ring-vedicana-green transition-colors" />
                 </div>
                 <div className="col-span-2">
                   <label className="block text-[10px] font-bold text-gray-500 uppercase tracking-wider mb-1">Street address <span className="text-red-500">*</span></label>

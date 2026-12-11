@@ -26,6 +26,19 @@ export default function AdminOrders() {
   const [returnedModalOrderId, setReturnedModalOrderId] = useState(null);
   const [returnedItemsList, setReturnedItemsList] = useState([]);
 
+  // E-Way Bill Modal states
+  const [companySettings, setCompanySettings] = useState({});
+  const [ewayModalOrder, setEwayModalOrder] = useState(null);
+  const [ewayForm, setEwayForm] = useState({
+    ewayBill: '',
+    transMode: '1',
+    transporterName: '',
+    transporterId: '',
+    vehicleNo: '',
+    distanceKm: '50',
+  });
+  const [savingEway, setSavingEway] = useState(false);
+
   // Fetch orders
   const fetchOrders = async () => {
     try {
@@ -50,6 +63,7 @@ export default function AdminOrders() {
       if (res.ok) {
         const settings = await res.json();
         setCourierPartners(settings.courier_partners || []);
+        setCompanySettings(settings);
       }
     } catch (err) {
       console.error('[AdminOrders] Failed to load courier partners:', err);
@@ -60,6 +74,169 @@ export default function AdminOrders() {
     fetchOrders();
     fetchCourierPartners();
   }, []);
+
+  const parseAddr = (order) => {
+    try {
+      return typeof order.shippingAddress === 'string' ? JSON.parse(order.shippingAddress || '{}') : (order.shippingAddress || {});
+    } catch {
+      return {};
+    }
+  };
+
+  const openEwayModal = (order) => {
+    const addr = parseAddr(order);
+    const det = addr.ewayDetails || {};
+    setEwayModalOrder(order);
+    setEwayForm({
+      ewayBill: addr.ewayBill || '',
+      transMode: det.transMode || '1',
+      transporterName: det.transporterName || '',
+      transporterId: det.transporterId || '',
+      vehicleNo: det.vehicleNo || '',
+      distanceKm: det.distanceKm || '50',
+    });
+  };
+
+  const handleSaveEway = async (e) => {
+    e.preventDefault();
+    if (!ewayModalOrder) return;
+    try {
+      setSavingEway(true);
+      const res = await fetch(`/api/admin/orders/${ewayModalOrder.id}`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ewayBill: ewayForm.ewayBill.trim(),
+          ewayDetails: {
+            transMode: ewayForm.transMode,
+            transporterName: ewayForm.transporterName.trim(),
+            transporterId: ewayForm.transporterId.trim().toUpperCase(),
+            vehicleNo: ewayForm.vehicleNo.trim().toUpperCase(),
+            distanceKm: ewayForm.distanceKm,
+          },
+        }),
+      });
+      if (!res.ok) throw new Error('Failed to save E-Way Bill');
+      const updated = await res.json();
+      setOrders((prev) => prev.map((o) => (o.id === ewayModalOrder.id ? { ...o, ...updated } : o)));
+      setEwayModalOrder(null);
+      alert('E-Way Bill saved! It will now appear on the Tax Invoice.');
+    } catch (err) {
+      alert(err.message || 'Failed to save E-Way Bill');
+    } finally {
+      setSavingEway(false);
+    }
+  };
+
+  const handleDownloadEwayJson = () => {
+    if (!ewayModalOrder) return;
+    const STATE_CODES = {
+      'jammu and kashmir': 1, 'himachal pradesh': 2, 'punjab': 3, 'chandigarh': 4, 'uttarakhand': 5,
+      'haryana': 6, 'delhi': 7, 'rajasthan': 8, 'uttar pradesh': 9, 'bihar': 10, 'sikkim': 11,
+      'arunachal pradesh': 12, 'nagaland': 13, 'manipur': 14, 'mizoram': 15, 'tripura': 16,
+      'meghalaya': 17, 'assam': 18, 'west bengal': 19, 'jharkhand': 20, 'odisha': 21,
+      'chhattisgarh': 22, 'madhya pradesh': 23, 'gujarat': 24, 'maharashtra': 27,
+      'andhra pradesh': 37, 'karnataka': 29, 'goa': 30, 'kerala': 32, 'tamil nadu': 33,
+      'puducherry': 34, 'telangana': 36, 'telengana': 36,
+    };
+    const addr = parseAddr(ewayModalOrder);
+    const sellerGstin = (companySettings.company_gst || '36AAICE7936N1ZX').trim().toUpperCase();
+    const sellerStateCode = parseInt(sellerGstin.slice(0, 2), 10) || 36;
+    const shipStateName = String(addr.shipToDifferentAddress ? (addr.shippingState || addr.billingState || '') : (addr.billingState || '')).trim().toLowerCase();
+    const toStateCode = STATE_CODES[shipStateName] || sellerStateCode;
+    const buyerGstin = (addr.shipToDifferentAddress ? (addr.shippingGst || addr.billingGst) : addr.billingGst) || 'URP';
+    const buyerName = addr.shipToDifferentAddress
+      ? `${addr.shippingFirstName || ''} ${addr.shippingLastName || ''}`.trim()
+      : `${addr.billingFirstName || ''} ${addr.billingLastName || ''}`.trim();
+    const shipAddr = addr.shipToDifferentAddress ? (addr.shippingAddress || '') : (addr.billingAddress || '');
+    const shipCity = addr.shipToDifferentAddress ? (addr.shippingCity || '') : (addr.billingCity || '');
+    const shipPin = parseInt(addr.shipToDifferentAddress ? addr.shippingPincode : addr.billingPincode, 10) || 500003;
+
+    const d = new Date(ewayModalOrder.createdAt);
+    const docDate = `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    const isIntra = sellerStateCode === toStateCode;
+
+    let totalTaxable = 0;
+    let totalCgst = 0;
+    let totalSgst = 0;
+    let totalIgst = 0;
+    const itemList = (ewayModalOrder.OrderItems || []).map((it, idx) => {
+      const rate = parseFloat(it.Product?.tax_rate ?? 5);
+      const incl = parseFloat(it.price || 0) * (it.quantity || 1);
+      const taxable = +(incl / (1 + rate / 100)).toFixed(2);
+      const taxAmt = +(incl - taxable).toFixed(2);
+      totalTaxable += taxable;
+      if (isIntra) {
+        totalCgst += +(taxAmt / 2).toFixed(2);
+        totalSgst += +(taxAmt / 2).toFixed(2);
+      } else {
+        totalIgst += taxAmt;
+      }
+      return {
+        itemNo: idx + 1,
+        productName: it.Product?.title || 'Ayurvedic Formulation',
+        productDesc: it.variant || it.Product?.title || 'Ayurvedic Formulation',
+        hsnCode: 30049011,
+        quantity: it.quantity || 1,
+        qtyUnit: 'NOS',
+        taxableAmount: taxable,
+        sgstRate: isIntra ? rate / 2 : 0,
+        cgstRate: isIntra ? rate / 2 : 0,
+        igstRate: isIntra ? 0 : rate,
+        cessRate: 0,
+      };
+    });
+
+    const payload = {
+      version: '1.0.0822',
+      billLists: [
+        {
+          userGstin: sellerGstin,
+          supplyType: 'O',
+          subSupplyType: 1,
+          docType: 'INV',
+          docNo: `INV-${ewayModalOrder.id}`,
+          docDate,
+          transType: 1,
+          fromGstin: sellerGstin,
+          fromTrdName: companySettings.company_name || 'Emyris Biolifesciences Pvt Ltd',
+          fromAddr1: companySettings.company_address || 'Secunderabad, Telangana',
+          fromPlace: 'Secunderabad',
+          fromPincode: 500003,
+          fromStateCode: sellerStateCode,
+          actualFromStateCode: sellerStateCode,
+          toGstin: buyerGstin.toUpperCase(),
+          toTrdName: buyerName || 'Customer',
+          toAddr1: shipAddr || 'Address',
+          toPlace: shipCity || 'City',
+          toPincode: shipPin,
+          toStateCode,
+          actualToStateCode: toStateCode,
+          totalValue: +totalTaxable.toFixed(2),
+          cgstValue: +totalCgst.toFixed(2),
+          sgstValue: +totalSgst.toFixed(2),
+          igstValue: +totalIgst.toFixed(2),
+          cessValue: 0,
+          totInvValue: +parseFloat(ewayModalOrder.totalAmount || 0).toFixed(2),
+          transMode: parseInt(ewayForm.transMode, 10) || 1,
+          transDistance: parseInt(ewayForm.distanceKm, 10) || 50,
+          transporterName: ewayForm.transporterName || '',
+          transporterId: ewayForm.transporterId || '',
+          vehicleNo: ewayForm.vehicleNo || '',
+          vehicleType: 'R',
+          itemList,
+        },
+      ],
+    };
+
+    const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `ewaybill_order_${ewayModalOrder.id}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   const handleStatusChange = async (id, newStatus) => {
     if (newStatus === 'shipped') {
@@ -419,7 +596,27 @@ export default function AdminOrders() {
                         <option value="returned" className="bg-slate-900 text-slate-300">Returned</option>
                       </select>
                     </td>
-                    <td className="px-4 py-2 text-right flex items-center justify-end gap-2.5">
+                    <td className="px-4 py-2 text-right flex items-center justify-end gap-2">
+                      {(() => {
+                        const addr = parseAddr(order);
+                        const hasEwb = !!(addr.ewayBill && String(addr.ewayBill).trim());
+                        const needsEwb = parseFloat(order.totalAmount || 0) >= 50000 && !hasEwb;
+                        return (
+                          <button
+                            onClick={() => openEwayModal(order)}
+                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-semibold text-xs border transition-colors cursor-pointer ${
+                              hasEwb
+                                ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
+                                : needsEwb
+                                ? 'bg-amber-950/70 text-amber-300 border-amber-600/70'
+                                : 'bg-slate-800 hover:bg-slate-700 text-slate-300 border-slate-700'
+                            }`}
+                            title="Generate NIC E-Way Bill JSON & Save E-Way Bill No"
+                          >
+                            <Truck size={12} /> {hasEwb ? 'EWB ✓' : needsEwb ? 'EWB Req!' : 'E-Way Bill'}
+                          </button>
+                        );
+                      })()}
                       <a
                         href={`/orders/${order.id}/invoice`}
                         target="_blank"
@@ -893,6 +1090,76 @@ export default function AdminOrders() {
 
             </form>
 
+          </div>
+        </div>
+      )}
+
+      {/* E-WAY BILL GENERATOR & SAVER MODAL */}
+      {ewayModalOrder && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4">
+          <div className="bg-[#0B1218] border border-slate-800 rounded-2xl w-full max-w-lg p-6 shadow-2xl space-y-4">
+            <div className="flex justify-between items-center border-b border-slate-800 pb-3">
+              <div>
+                <h3 className="text-lg font-serif text-white flex items-center gap-2">
+                  <Truck size={18} className="text-vedicana-gold" /> E-Way Bill — Order #{ewayModalOrder.id}
+                </h3>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Total: ₹{parseFloat(ewayModalOrder.totalAmount || 0).toLocaleString('en-IN')} • Export NIC JSON for ewaybillgst.gov.in or save EWB No.
+                </p>
+              </div>
+              <button onClick={() => setEwayModalOrder(null)} className="text-slate-400 hover:text-white cursor-pointer"><X size={18} /></button>
+            </div>
+
+            <form onSubmit={handleSaveEway} className="space-y-3">
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Transport Mode</label>
+                  <select value={ewayForm.transMode} onChange={(e) => setEwayForm({ ...ewayForm, transMode: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white">
+                    <option value="1">1 - Road</option>
+                    <option value="2">2 - Rail</option>
+                    <option value="3">3 - Air</option>
+                    <option value="4">4 - Ship</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Approx Distance (KM)</label>
+                  <input type="number" value={ewayForm.distanceKm} onChange={(e) => setEwayForm({ ...ewayForm, distanceKm: e.target.value })} className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Transporter Name</label>
+                  <input type="text" value={ewayForm.transporterName} onChange={(e) => setEwayForm({ ...ewayForm, transporterName: e.target.value })} placeholder="e.g. Delhivery / BlueDart" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white" />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Transporter ID (GSTIN)</label>
+                  <input type="text" value={ewayForm.transporterId} onChange={(e) => setEwayForm({ ...ewayForm, transporterId: e.target.value.toUpperCase() })} placeholder="Optional" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono uppercase" />
+                </div>
+                <div className="col-span-2">
+                  <label className="block text-[11px] font-bold text-slate-400 uppercase mb-1">Vehicle Number</label>
+                  <input type="text" value={ewayForm.vehicleNo} onChange={(e) => setEwayForm({ ...ewayForm, vehicleNo: e.target.value.toUpperCase() })} placeholder="e.g. TS09AB1234" className="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-xs text-white font-mono uppercase" />
+                </div>
+              </div>
+
+              <div className="bg-slate-900/70 border border-slate-800 rounded-lg p-3 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-2">
+                <div className="text-[11px] text-slate-300">
+                  <strong>Step 1:</strong> Download JSON &amp; upload at <span className="text-emerald-400">ewaybillgst.gov.in → Generate Bulk</span>.
+                </div>
+                <button type="button" onClick={handleDownloadEwayJson} className="bg-emerald-600 hover:bg-emerald-500 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 flex-shrink-0 cursor-pointer">
+                  <Download size={13} /> Download NIC JSON
+                </button>
+              </div>
+
+              <div>
+                <label className="block text-[11px] font-bold text-amber-400 uppercase mb-1">Step 2: Enter Generated 12-Digit E-Way Bill No</label>
+                <input type="text" value={ewayForm.ewayBill} onChange={(e) => setEwayForm({ ...ewayForm, ewayBill: e.target.value })} placeholder="e.g. 141000234567" className="w-full bg-slate-900 border border-amber-700/60 rounded-lg px-3 py-2 text-sm text-white font-mono tracking-wider" />
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2 border-t border-slate-800">
+                <button type="button" onClick={() => setEwayModalOrder(null)} className="px-4 py-2 text-xs text-slate-400 cursor-pointer">Cancel</button>
+                <button type="submit" disabled={savingEway} className="bg-vedicana-gold text-slate-950 px-5 py-2 rounded-lg text-xs font-bold uppercase cursor-pointer">
+                  {savingEway ? 'Saving...' : 'Save E-Way Bill No'}
+                </button>
+              </div>
+            </form>
           </div>
         </div>
       )}

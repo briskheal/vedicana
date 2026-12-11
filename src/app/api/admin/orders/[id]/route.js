@@ -8,7 +8,7 @@ export async function PUT(request, { params }) {
     const resolvedParams = await params;
     const { id } = resolvedParams;
     const body = await request.json();
-    const { status, paymentStatus, shippingAddress, returnItems } = body;
+    const { status, paymentStatus, shippingAddress, returnItems, ewayBill, ewayDetails } = body;
 
     const order = await Order.findByPk(id);
     if (!order) {
@@ -94,10 +94,23 @@ export async function PUT(request, { params }) {
       }
     }
 
+    let nextShippingAddress = shippingAddress;
+    if (ewayBill !== undefined || ewayDetails !== undefined) {
+      let parsed = {};
+      try {
+        parsed = JSON.parse(nextShippingAddress !== undefined ? nextShippingAddress : (order.shippingAddress || '{}'));
+      } catch {
+        parsed = {};
+      }
+      if (ewayBill !== undefined) parsed.ewayBill = String(ewayBill || '').trim();
+      if (ewayDetails !== undefined) parsed.ewayDetails = ewayDetails;
+      nextShippingAddress = JSON.stringify(parsed);
+    }
+
     await Order.update({
       status: newStatus,
       paymentStatus: finalPaymentStatus,
-      ...(shippingAddress !== undefined && { shippingAddress })
+      ...(nextShippingAddress !== undefined && { shippingAddress: nextShippingAddress })
     }, {
       where: { id }
     });

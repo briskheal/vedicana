@@ -280,7 +280,7 @@ export default async function InvoicePage({ params }) {
       </div>
 
       {/* Main Print Layout Wrapper */}
-      <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 print-card print:shadow-none print:border-0 print:border-none print:p-0 print-single-page">
+      <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 print-card print:shadow-none print:border-0 print:border-none print:p-0 print-single-page flex flex-col min-h-[275mm] print:min-h-[280mm]">
         
         {/* Invoice Header */}
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-300 pb-3 print:pb-2 print:gap-2">
@@ -367,7 +367,7 @@ export default async function InvoicePage({ params }) {
         </div>
 
         {/* Invoice Item Table */}
-        <div className="py-3 print:py-2 font-sans">
+        <div className="py-3 print:py-2 font-sans flex-1 min-h-[260px] print:min-h-[340px] border-b border-gray-200">
           <table className="w-full text-left border-collapse text-xs print:text-[11px]">
             <thead>
               <tr className="bg-emerald-50 border-b border-emerald-200 text-emerald-950 font-bold uppercase tracking-wider text-[10px]">

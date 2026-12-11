@@ -1,4 +1,5 @@
 import nodemailer from 'nodemailer';
+import { getSiteSettings } from './siteSettings.js';
 
 const transporter = nodemailer.createTransport({
   host: process.env.ZOHO_SMTP_HOST || 'smtp.zoho.in',
@@ -12,6 +13,10 @@ const transporter = nodemailer.createTransport({
 
 export async function sendOrderConfirmation(order, userEmail, userName) {
   try {
+    const settings = await getSiteSettings().catch(() => ({}));
+    const companyName = settings.company_name || 'Emyris Everyday';
+    const tagline = settings.company_tagline || 'Nutrition for Healthy You';
+    const currentYear = new Date().getFullYear();
     const senderEmail = 'info@vedicana.com';
     const adminEmail = 'info@vedicana.com';
 
@@ -40,12 +45,12 @@ export async function sendOrderConfirmation(order, userEmail, userName) {
       <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; background-color: #f9f9f9; padding: 20px;">
         <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
           <div style="text-align: center; border-bottom: 2px solid #006d39; padding-bottom: 20px; margin-bottom: 20px;">
-            <h1 style="color: #006d39; margin: 0;">VediCana Organics</h1>
-            <p style="color: #666; margin: 5px 0 0;">Ayush & WHO GMP Certified</p>
+            <h1 style="color: #006d39; margin: 0;">${companyName}</h1>
+            <p style="color: #666; margin: 5px 0 0;">${tagline}</p>
           </div>
           
           <h2 style="color: #222;">Thank you for your purchase, ${userName}! 🙏</h2>
-          <p>We are thrilled to confirm your order from VediCana Organics. Your authentic Ayurvedic products will be prepared and shipped shortly.</p>
+          <p>We are thrilled to confirm your order from ${companyName}. Your order will be prepared and shipped shortly.</p>
           
           <div style="background: #f4fdf8; padding: 15px; border-left: 4px solid #006d39; margin: 20px 0;">
             <p style="margin: 0;"><strong>Order ID:</strong> #${order.id}</p>
@@ -77,7 +82,7 @@ export async function sendOrderConfirmation(order, userEmail, userName) {
 
           <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; text-align: center; font-size: 12px; color: #888;">
             <p>If you have any questions, simply reply to this email or contact us at ${adminEmail}.</p>
-            <p>© 2025 VediCana Organics. All rights reserved.</p>
+            <p>© ${currentYear} ${companyName}. All rights reserved.</p>
           </div>
         </div>
       </body>
@@ -107,15 +112,15 @@ export async function sendOrderConfirmation(order, userEmail, userName) {
     // Send emails
     if (userEmail) {
       await transporter.sendMail({
-        from: `"VediCana Organics" <${senderEmail}>`,
+        from: `"${companyName}" <${senderEmail}>`,
         to: userEmail,
-        subject: '✅ Order Confirmation — VediCana Organics',
+        subject: `✅ Order Confirmation — ${companyName}`,
         html: customerHtml,
       });
     }
 
     await transporter.sendMail({
-      from: `"VediCana Website" <${senderEmail}>`,
+      from: `"${companyName}" <${senderEmail}>`,
       to: adminEmail,
       subject: `🛒 New Order Received - #${order.id}`,
       html: adminHtml,
@@ -129,6 +134,10 @@ export async function sendOrderConfirmation(order, userEmail, userName) {
 
 export async function sendAbandonedCartReminder(email, cartData) {
   try {
+    const settings = await getSiteSettings().catch(() => ({}));
+    const companyName = settings.company_name || 'Emyris Everyday';
+    const tagline = settings.company_tagline || 'Nutrition for Healthy You';
+    const currentYear = new Date().getFullYear();
     const senderEmail = 'info@vedicana.com';
 
     const itemsHtml = cartData.map(item => {
@@ -149,8 +158,8 @@ export async function sendAbandonedCartReminder(email, cartData) {
       <body style="font-family: Arial, sans-serif; line-height: 1.6; color: #333; background-color: #f9f9f9; padding: 20px;">
         <div style="max-width: 600px; margin: 0 auto; background: #fff; padding: 30px; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.05);">
           <div style="text-align: center; border-bottom: 2px solid #006d39; padding-bottom: 20px; margin-bottom: 20px;">
-            <h1 style="color: #006d39; margin: 0;">VediCana Organics</h1>
-            <p style="color: #666; margin: 5px 0 0;">Ayush & WHO GMP Certified</p>
+            <h1 style="color: #006d39; margin: 0;">${companyName}</h1>
+            <p style="color: #666; margin: 5px 0 0;">${tagline}</p>
           </div>
           
           <h2 style="color: #222;">Did you forget something? 🛒</h2>
@@ -175,7 +184,7 @@ export async function sendAbandonedCartReminder(email, cartData) {
           </div>
 
           <div style="margin-top: 30px; padding-top: 20px; border-top: 1px solid #eee; text-align: center; font-size: 12px; color: #888;">
-            <p>© 2025 VediCana Organics. All rights reserved.</p>
+            <p>© ${currentYear} ${companyName}. All rights reserved.</p>
           </div>
         </div>
       </body>
@@ -183,9 +192,9 @@ export async function sendAbandonedCartReminder(email, cartData) {
     `;
 
     await transporter.sendMail({
-      from: `"VediCana Organics" <${senderEmail}>`,
+      from: `"${companyName}" <${senderEmail}>`,
       to: email,
-      subject: 'You left something behind at VediCana...',
+      subject: `You left something behind at ${companyName}...`,
       html: customerHtml,
     });
 

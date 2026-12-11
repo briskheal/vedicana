@@ -35,6 +35,7 @@ export default function CheckoutPage() {
   const [showQRModal, setShowQRModal] = useState(false);
   const [qrOrderId, setQrOrderId] = useState(null);
   const [utrNumber, setUtrNumber] = useState('');
+  const [bankSettings, setBankSettings] = useState(null);
   
   const [formData, setFormData] = useState({
     billingFirstName: '',
@@ -242,6 +243,7 @@ export default function CheckoutPage() {
       } else if (orderData.method === 'upi_direct') {
         // Show UPI QR Modal
         setQrOrderId(orderData.internalOrderId);
+        setBankSettings(orderData.bankSettings || null);
         setShowQRModal(true);
         setIsProcessing(false);
       }
@@ -658,13 +660,36 @@ export default function CheckoutPage() {
               
               <div className="bg-emerald-50 rounded-xl p-4 flex flex-col items-center justify-center mb-4">
                 <div className="bg-white p-2 rounded-xl shadow-sm inline-block">
-                  <QRCodeSVG 
-                    value={`upi://pay?pa=8878923337@ybl&pn=JNANA RANJAN DASH&am=${finalTotal}&cu=INR&tn=Order_${qrOrderId}`}
-                    size={160}
-                    level={"H"}
-                    includeMargin={true}
-                  />
+                  {bankSettings?.bank_qr_type === 'static' && bankSettings?.bank_static_qr_image ? (
+                    <img
+                      src={bankSettings.bank_static_qr_image}
+                      alt="Merchant Payment QR Code"
+                      className="w-40 h-40 object-contain"
+                    />
+                  ) : (
+                    <QRCodeSVG
+                      value={`upi://pay?pa=${encodeURIComponent(
+                        bankSettings?.bank_upi_id?.trim() ||
+                        (bankSettings?.bank_account_no && bankSettings?.bank_ifsc
+                          ? `${bankSettings.bank_account_no.trim()}@${bankSettings.bank_ifsc.trim().toUpperCase()}.ifsc.npci`
+                          : '8878923337@ybl')
+                      )}&pn=${encodeURIComponent(bankSettings?.bank_account_name?.trim() || 'EMYRIS Biolifesciences Pvt LTD')}&am=${finalTotal}&cu=INR&tn=Order_${qrOrderId}`}
+                      size={160}
+                      level={"H"}
+                      includeMargin={true}
+                    />
+                  )}
                 </div>
+                {bankSettings?.bank_account_no && bankSettings?.bank_ifsc && (
+                  <div className="mt-3 w-full bg-white/90 border border-emerald-200 rounded-lg p-2.5 text-left text-[11px] text-gray-700 space-y-0.5">
+                    <div className="font-bold text-emerald-800 uppercase text-[10px]">
+                      Bank Transfer (IMPS / NEFT / RTGS){bankSettings.bank_name ? ` • ${bankSettings.bank_name}` : ''}
+                    </div>
+                    {bankSettings.bank_account_name && <div><strong>A/C Name:</strong> {bankSettings.bank_account_name}</div>}
+                    <div><strong>A/C No:</strong> <span className="font-mono">{bankSettings.bank_account_no}</span></div>
+                    <div><strong>IFSC:</strong> <span className="font-mono">{bankSettings.bank_ifsc}</span></div>
+                  </div>
+                )}
               </div>
 
               <div className="text-center mb-4">

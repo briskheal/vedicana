@@ -200,8 +200,9 @@ export async function POST(request) {
 
     let loyaltyMaxRedeemPercent = 15;
     let loyaltyMinOrderValue = 399;
+    let cfg = {};
     try {
-      const cfg = await getSiteSettings();
+      cfg = await getSiteSettings();
       if (cfg.loyalty_max_redeem_percent !== undefined) loyaltyMaxRedeemPercent = Number(cfg.loyalty_max_redeem_percent);
       if (cfg.loyalty_min_order_value !== undefined) loyaltyMinOrderValue = Number(cfg.loyalty_min_order_value);
     } catch(e) {}
@@ -326,7 +327,18 @@ export async function POST(request) {
         success: true,
         method: 'upi_direct',
         internalOrderId: newOrder.id,
-        amount: totalAmount
+        amount: totalAmount,
+        bankSettings: {
+          bank_name: cfg?.bank_name || '',
+          bank_account_no: cfg?.bank_account_no || '',
+          bank_account_name: cfg?.bank_account_name || '',
+          bank_ifsc: cfg?.bank_ifsc || '',
+          bank_branch: cfg?.bank_branch || '',
+          bank_upi_id: cfg?.bank_upi_id || '',
+          bank_show_qr: cfg?.bank_show_qr !== false,
+          bank_qr_type: cfg?.bank_qr_type || 'dynamic',
+          bank_static_qr_image: cfg?.bank_static_qr_image || '',
+        },
       });
     } else {
       return NextResponse.json({ error: 'Invalid payment method' }, { status: 400 });

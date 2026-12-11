@@ -669,29 +669,26 @@ export default function CheckoutPage() {
               <p className="text-xs text-gray-500 mb-4">Open any UPI app to make the payment</p>
               
               <div className="bg-emerald-50 rounded-xl p-4 flex flex-col items-center justify-center mb-4">
-                <div className="bg-white p-2 rounded-xl shadow-sm inline-block">
-                  {bankSettings?.bank_qr_type === 'static' && bankSettings?.bank_static_qr_image ? (
-                    <img
-                      src={bankSettings.bank_static_qr_image}
-                      alt="Merchant Payment QR Code"
-                      className="w-40 h-40 object-contain"
-                    />
-                  ) : (
-                    <QRCodeSVG
-                      value={`upi://pay?pa=${encodeURIComponent(
-                        bankSettings?.bank_upi_id?.trim() ||
-                        (bankSettings?.bank_account_no && bankSettings?.bank_ifsc
-                          ? `${bankSettings.bank_account_no.trim()}@${bankSettings.bank_ifsc.trim().toUpperCase()}.ifsc.npci`
-                          : '8878923337@ybl')
-                      )}&pn=${encodeURIComponent(bankSettings?.bank_account_name?.trim() || 'EMYRIS Biolifesciences Pvt LTD')}&am=${finalTotal}&cu=INR&tn=Order_${qrOrderId}`}
-                      size={160}
-                      level={"H"}
-                      includeMargin={true}
-                    />
-                  )}
-                </div>
+                {(bankSettings?.bank_qr_type === 'static' && bankSettings?.bank_static_qr_image) || bankSettings?.bank_upi_id?.trim() ? (
+                  <div className="bg-white p-2 rounded-xl shadow-sm inline-block">
+                    {bankSettings?.bank_qr_type === 'static' && bankSettings?.bank_static_qr_image ? (
+                      <img
+                        src={bankSettings.bank_static_qr_image}
+                        alt="Merchant Payment QR Code"
+                        className="w-40 h-40 object-contain"
+                      />
+                    ) : (
+                      <QRCodeSVG
+                        value={`upi://pay?pa=${encodeURIComponent(bankSettings.bank_upi_id.trim())}&pn=${encodeURIComponent(bankSettings?.bank_account_name?.trim() || 'EMYRIS Biolifesciences Pvt LTD')}&am=${finalTotal}&cu=INR&tn=Order_${qrOrderId}`}
+                        size={160}
+                        level={"H"}
+                        includeMargin={true}
+                      />
+                    )}
+                  </div>
+                ) : null}
                 {bankSettings?.bank_account_no && bankSettings?.bank_ifsc && (
-                  <div className="mt-3 w-full bg-white/90 border border-emerald-200 rounded-lg p-2.5 text-left text-[11px] text-gray-700 space-y-0.5">
+                  <div className={`${(bankSettings?.bank_qr_type === 'static' && bankSettings?.bank_static_qr_image) || bankSettings?.bank_upi_id?.trim() ? 'mt-3' : ''} w-full bg-white/90 border border-emerald-200 rounded-lg p-3 text-left text-xs text-gray-700 space-y-1`}>
                     <div className="font-bold text-emerald-800 uppercase text-[10px]">
                       Bank Transfer (IMPS / NEFT / RTGS){bankSettings.bank_name ? ` • ${bankSettings.bank_name}` : ''}
                     </div>

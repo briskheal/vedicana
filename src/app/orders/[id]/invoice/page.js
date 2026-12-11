@@ -201,15 +201,12 @@ export default async function InvoicePage({ params }) {
   });
 
   const merchantName = encodeURIComponent(companySettings.bank_account_name || companySettings.company_name);
-  const effectiveUpiId = (companySettings.bank_upi_id || '').trim() ||
-    (companySettings.bank_account_no && companySettings.bank_ifsc
-      ? `${String(companySettings.bank_account_no).trim()}@${String(companySettings.bank_ifsc).trim().toUpperCase()}.ifsc.npci`
-      : '');
-  const upiUrl = `upi://pay?pa=${effectiveUpiId}&pn=${merchantName}&am=${netPaidTotal.toFixed(2)}&cu=INR&tn=Order_${order.id}`;
+  const effectiveUpiId = (companySettings.bank_upi_id || '').trim();
+  const upiUrl = effectiveUpiId ? `upi://pay?pa=${effectiveUpiId}&pn=${merchantName}&am=${netPaidTotal.toFixed(2)}&cu=INR&tn=Order_${order.id}` : '';
   
-  // Decide which QR code image to show
+  // Decide which QR code image to show (never generate unverified @ifsc.npci QRs)
   const isStaticQr = companySettings.bank_qr_type === 'static' && companySettings.bank_static_qr_image;
-  const hasBankInfo = !!(companySettings.bank_account_no || companySettings.bank_ifsc || companySettings.bank_upi_id || isStaticQr);
+  const hasBankInfo = !!(companySettings.bank_account_no || companySettings.bank_ifsc || effectiveUpiId || isStaticQr);
   const showQr = companySettings.bank_show_qr !== false && (!!effectiveUpiId || isStaticQr);
   const qrImageSrc = isStaticQr 
     ? companySettings.bank_static_qr_image 

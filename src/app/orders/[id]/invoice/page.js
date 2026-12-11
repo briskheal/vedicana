@@ -199,11 +199,16 @@ export default async function InvoicePage({ params }) {
   });
 
   const merchantName = encodeURIComponent(companySettings.bank_account_name || companySettings.company_name);
-  const upiUrl = `upi://pay?pa=${companySettings.bank_upi_id || ''}&pn=${merchantName}&am=${netPaidTotal.toFixed(2)}&cu=INR&tn=Order_${order.id}`;
+  const effectiveUpiId = (companySettings.bank_upi_id || '').trim() ||
+    (companySettings.bank_account_no && companySettings.bank_ifsc
+      ? `${String(companySettings.bank_account_no).trim()}@${String(companySettings.bank_ifsc).trim().toUpperCase()}.ifsc.npci`
+      : '');
+  const upiUrl = `upi://pay?pa=${effectiveUpiId}&pn=${merchantName}&am=${netPaidTotal.toFixed(2)}&cu=INR&tn=Order_${order.id}`;
   
   // Decide which QR code image to show
-  const showQr = companySettings.bank_show_qr !== false && companySettings.bank_upi_id;
   const isStaticQr = companySettings.bank_qr_type === 'static' && companySettings.bank_static_qr_image;
+  const hasBankInfo = !!(companySettings.bank_account_no || companySettings.bank_ifsc || companySettings.bank_upi_id || isStaticQr);
+  const showQr = companySettings.bank_show_qr !== false && (!!effectiveUpiId || isStaticQr);
   const qrImageSrc = isStaticQr 
     ? companySettings.bank_static_qr_image 
     : `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(upiUrl)}`;
@@ -452,21 +457,23 @@ export default async function InvoicePage({ params }) {
             </div>
 
             {/* Banking Details & UPI QR Code */}
-            {companySettings.bank_upi_id && showQr && (
+            {hasBankInfo && (
               <div className="bg-gray-50 p-2.5 print:p-2 rounded-lg border border-gray-200 flex items-center justify-between gap-2">
                 <div className="text-[11px] print:text-[10px] space-y-0.5 text-gray-900">
                   <h4 className="text-[10px] print:text-[9px] font-bold text-gray-700 uppercase tracking-wider mb-0.5">Bank Payment Details</h4>
-                  <p className="text-gray-950"><span className="font-semibold text-gray-700">Bank:</span> {companySettings.bank_name}</p>
-                  <p className="text-gray-950"><span className="font-semibold text-gray-700">A/C Name:</span> {companySettings.bank_account_name}</p>
-                  <p className="text-gray-950 font-mono"><span className="font-semibold text-gray-700 font-sans">A/C No:</span> {companySettings.bank_account_no}</p>
-                  <p className="text-gray-950 font-mono"><span className="font-semibold text-gray-700 font-sans">IFSC:</span> {companySettings.bank_ifsc}</p>
-                  <p className="text-gray-950"><span className="font-semibold text-gray-700">UPI ID:</span> <span className="font-mono">{companySettings.bank_upi_id}</span></p>
+                  {companySettings.bank_name && <p className="text-gray-950"><span className="font-semibold text-gray-700">Bank:</span> {companySettings.bank_name}</p>}
+                  {companySettings.bank_account_name && <p className="text-gray-950"><span className="font-semibold text-gray-700">A/C Name:</span> {companySettings.bank_account_name}</p>}
+                  {companySettings.bank_account_no && <p className="text-gray-950 font-mono"><span className="font-semibold text-gray-700 font-sans">A/C No:</span> {companySettings.bank_account_no}</p>}
+                  {companySettings.bank_ifsc && <p className="text-gray-950 font-mono"><span className="font-semibold text-gray-700 font-sans">IFSC:</span> {companySettings.bank_ifsc}</p>}
+                  {companySettings.bank_upi_id && <p className="text-gray-950"><span className="font-semibold text-gray-700">UPI ID:</span> <span className="font-mono">{companySettings.bank_upi_id}</span></p>}
                 </div>
                 
-                <div className="flex flex-col items-center gap-0.5 bg-white p-1.5 rounded-md border border-gray-200">
-                  <img src={qrImageSrc} alt="Payment QR Code" className="w-[76px] h-[76px] print:w-[60px] print:h-[60px] object-contain" />
-                  <span className="text-[8px] print:text-[7px] font-bold text-gray-800 tracking-wider uppercase">{qrBrandingText}</span>
-                </div>
+                {showQr && (
+                  <div className="flex flex-col items-center gap-0.5 bg-white p-1.5 rounded-md border border-gray-200">
+                    <img src={qrImageSrc} alt="Payment QR Code" className="w-[76px] h-[76px] print:w-[60px] print:h-[60px] object-contain" />
+                    <span className="text-[8px] print:text-[7px] font-bold text-gray-800 tracking-wider uppercase">{qrBrandingText}</span>
+                  </div>
+                )}
               </div>
             )}
           </div>

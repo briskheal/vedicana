@@ -260,6 +260,13 @@ export default async function InvoicePage({ params }) {
             height: 40px !important;
             width: auto !important;
           }
+          /* Hide floating widgets & reCAPTCHA badge in print/PDF */
+          .grecaptcha-badge,
+          iframe[title*="reCAPTCHA"],
+          .fixed {
+            display: none !important;
+            visibility: hidden !important;
+          }
           /* Ensure everything fits on a single page */
           .print-single-page {
             page-break-inside: avoid !important;
@@ -280,7 +287,7 @@ export default async function InvoicePage({ params }) {
       </div>
 
       {/* Main Print Layout Wrapper */}
-      <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 print-card print:shadow-none print:border-0 print:border-none print:p-0 print-single-page flex flex-col min-h-[275mm] print:min-h-[280mm]">
+      <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 print-card print:shadow-none print:border-0 print:border-none print:p-0 print-single-page flex flex-col min-h-[275mm] print:min-h-[268mm]">
         
         {/* Top Banner Title */}
         <div className="text-center border-b border-gray-300 pb-1.5 mb-2.5 print:pb-1 print:mb-2">

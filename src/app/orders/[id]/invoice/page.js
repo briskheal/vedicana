@@ -366,7 +366,7 @@ export default async function InvoicePage({ params }) {
             
             <div className="flex items-center gap-1.5 text-xs print:text-[10px] text-emerald-800 font-medium border-t border-gray-200 pt-1.5 print:pt-1 mt-1.5 print:mt-1">
               <ShieldCheck size={13} />
-              <span>Ayush Standard Certified Ayurvedic Supply</span>
+              <span>All Items Checked, Verified and Packed</span>
             </div>
           </div>
         </div>

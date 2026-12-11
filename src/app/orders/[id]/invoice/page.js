@@ -98,6 +98,7 @@ export default async function InvoicePage({ params }) {
       shipping = {
         name: `${rawShipping.shippingFirstName || ''} ${rawShipping.shippingLastName || ''}`.trim() || billing.name,
         company: rawShipping.shippingCompanyName || '',
+        gst: rawShipping.shippingGst || '',
         address: rawShipping.shippingAddress || billing.address,
         city: rawShipping.shippingCity || billing.city,
         state: rawShipping.shippingState || billing.state,
@@ -342,9 +343,11 @@ export default async function InvoicePage({ params }) {
             <h3 className="text-[11px] print:text-[10px] uppercase tracking-wider text-gray-700 font-bold mb-1">Shipping Address</h3>
             <p className="font-bold text-gray-950 text-sm print:text-xs">{shipping.name}</p>
             {shipping.company && <p className="text-xs text-gray-800 font-semibold leading-tight">Company: {shipping.company}</p>}
+            <p className="text-xs text-gray-900 font-semibold font-mono leading-tight">GSTIN: {shipping.gst || 'N/A'}</p>
             <p className="text-xs print:text-[11px] text-gray-800 mt-0.5 leading-snug">{shipping.address || 'N/A'}</p>
             {shipping.city && <p className="text-xs print:text-[11px] text-gray-800 mt-0.5">{shipping.city}, {shipping.state} - {shipping.pincode}</p>}
             <p className="text-xs print:text-[11px] text-gray-900 mt-1 font-semibold">Phone: {shipping.phone}</p>
+            <p className="text-[11px] print:text-[10px] text-gray-900 mt-0.5 font-semibold">E-Way Bill: <span className="font-mono">{rawShipping.ewayBill || 'N/A'}</span></p>
           </div>
           
           <div className="bg-gray-50 p-3 print:p-2 rounded-lg border border-gray-200 flex flex-col justify-between">

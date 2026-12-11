@@ -235,6 +235,17 @@ export default function AdminLayout({ children }) {
             </button>
             <h2 className="text-base md:text-lg font-semibold text-white">Command Center</h2>
           </div>
+
+          <div className="hidden lg:flex flex-col items-center text-center leading-tight">
+            <span className="text-base font-extrabold tracking-wide">
+              <span className="text-sky-400">Emyris</span>{' '}
+              <span className="text-emerald-400">Everyday</span>
+            </span>
+            <span className="text-[11px] font-medium italic text-slate-300 tracking-wider">
+              Nutrition for Healthy You
+            </span>
+          </div>
+
           <div className="flex items-center gap-4 md:gap-6">
             <div className="flex items-center gap-2 bg-slate-900/60 rounded-full py-1 px-3 border border-slate-800 text-[10px] md:text-xs">
               <div className="w-1.5 h-1.5 rounded-full bg-vedicana-green animate-pulse"></div>

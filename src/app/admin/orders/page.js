@@ -531,13 +531,13 @@ export default function AdminOrders() {
             <table className="w-full text-left border-collapse text-sm">
               <thead>
                 <tr className="bg-slate-900/60 text-slate-300 text-xs uppercase tracking-wider font-semibold border-b border-slate-800/80">
-                  <th className="px-4 py-2 font-medium">Order ID</th>
-                  <th className="px-4 py-2 font-medium">Customer Identity</th>
-                  <th className="px-4 py-2 font-medium">Timestamp</th>
-                  <th className="px-4 py-2 font-medium">Total Paid</th>
-                  <th className="px-4 py-2 font-medium">Tracking Info</th>
-                  <th className="px-4 py-2 font-medium">Status Selector</th>
-                  <th className="px-4 py-2 font-medium text-right">Actions</th>
+                  <th className="px-3 py-2 font-medium">Order ID</th>
+                  <th className="px-3 py-2 font-medium">Customer Identity</th>
+                  <th className="px-3 py-2 font-medium">Timestamp</th>
+                  <th className="px-3 py-2 font-medium">Total Paid</th>
+                  <th className="px-3 py-2 font-medium">Tracking Info</th>
+                  <th className="px-3 py-2 font-medium">Status Selector</th>
+                  <th className="px-3 py-2 font-medium text-right">Actions</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-800/60 text-sm">
@@ -596,7 +596,8 @@ export default function AdminOrders() {
                         <option value="returned" className="bg-slate-900 text-slate-300">Returned</option>
                       </select>
                     </td>
-                    <td className="px-4 py-2 text-right flex items-center justify-end gap-2">
+                    <td className="px-3 py-2 text-right whitespace-nowrap">
+                      <div className="inline-flex items-center justify-end gap-2">
                       {(() => {
                         const addr = parseAddr(order);
                         const hasEwb = !!(addr.ewayBill && String(addr.ewayBill).trim());
@@ -604,7 +605,7 @@ export default function AdminOrders() {
                         return (
                           <button
                             onClick={() => openEwayModal(order)}
-                            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded font-semibold text-xs border transition-colors cursor-pointer ${
+                            className={`inline-flex items-center gap-1 px-3 py-1.5 rounded font-medium text-xs border whitespace-nowrap transition-colors cursor-pointer ${
                               hasEwb
                                 ? 'bg-emerald-950/60 text-emerald-300 border-emerald-700/60'
                                 : needsEwb
@@ -621,14 +622,14 @@ export default function AdminOrders() {
                         href={`/orders/${order.id}/invoice`}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded font-medium text-xs border border-slate-700 transition-colors"
+                        className="inline-flex items-center gap-1 bg-slate-800 hover:bg-slate-700 text-slate-300 px-3 py-1.5 rounded font-medium text-xs border border-slate-700 whitespace-nowrap transition-colors"
                         title="Download standard GST invoice"
                       >
                         <FileText size={12} /> Invoice
                       </a>
                       <button 
                         onClick={() => setActiveInspectOrder(order)}
-                        className="text-slate-400 hover:text-white hover:bg-slate-800 px-3 py-1.5 rounded transition-colors text-xs font-semibold inline-flex items-center gap-1 cursor-pointer"
+                        className="text-slate-400 hover:text-white hover:bg-slate-800 px-3 py-1.5 rounded transition-colors text-xs font-semibold inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
                       >
                         Inspect <ExternalLink size={12} />
                       </button>
@@ -639,6 +640,7 @@ export default function AdminOrders() {
                       >
                         <Trash2 size={14} />
                       </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

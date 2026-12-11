@@ -282,22 +282,28 @@ export default async function InvoicePage({ params }) {
       {/* Main Print Layout Wrapper */}
       <div className="max-w-4xl mx-auto bg-white p-4 sm:p-6 rounded-xl shadow-sm border border-gray-100 print-card print:shadow-none print:border-0 print:border-none print:p-0 print-single-page flex flex-col min-h-[275mm] print:min-h-[280mm]">
         
-        {/* Invoice Header */}
-        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-3 border-b border-gray-300 pb-3 print:pb-2 print:gap-2">
-          <div>
-            {hasLogo ? (
+        {/* Top Banner Title */}
+        <div className="text-center border-b border-gray-300 pb-1.5 mb-2.5 print:pb-1 print:mb-2">
+          <h2 className="text-base sm:text-lg font-extrabold text-gray-950 uppercase tracking-widest print:text-sm">TAX INVOICE</h2>
+        </div>
+
+        {/* Invoice Header: Left Company Details (Logo + Info) | Right Supply Details */}
+        <div className="flex flex-col sm:flex-row print:flex-row justify-between items-start gap-4 border-b border-gray-300 pb-3 print:pb-2 print:gap-3">
+          <div className="flex items-start gap-3 flex-1 min-w-0">
+            {hasLogo && (
               <img 
                 src={logoUrl} 
                 alt={companySettings.company_name} 
                 style={{ height: `${Math.max(logoHeight, 56)}px` }} 
-                className="w-auto object-contain max-h-[80px] mb-1.5 print-logo print:max-h-[58px] contrast-125 saturate-110"
+                className="w-auto object-contain max-h-[76px] print-logo print:max-h-[56px] contrast-125 saturate-110 flex-shrink-0"
               />
-            ) : (
-              <h1 className="text-2xl font-serif text-vedicana-green font-bold tracking-tight print:text-xl">
-                {companySettings.company_name}
-              </h1>
             )}
-            <div className="text-xs text-gray-800 mt-1 space-y-0.5 leading-snug font-sans print:text-[11px] print:space-y-0.5">
+            <div className="text-xs text-gray-800 space-y-0.5 leading-snug font-sans print:text-[10.5px] print:space-y-0.5 min-w-0">
+              {!hasLogo && (
+                <h1 className="text-xl font-serif text-vedicana-green font-bold tracking-tight print:text-lg mb-0.5">
+                  {companySettings.company_name}
+                </h1>
+              )}
               <p><span className="font-semibold text-gray-900">Corporate Office:</span> {companySettings.company_address}</p>
               {companySettings.marketed_by && (
                 <p><span className="font-semibold text-gray-900">Marketed By:</span> {companySettings.marketed_by}</p>
@@ -307,14 +313,13 @@ export default async function InvoicePage({ params }) {
               )}
               <p><span className="font-semibold text-gray-900">Email:</span> {companySettings.company_email} | <span className="font-semibold text-gray-900">Phone:</span> {companySettings.company_phone}</p>
               {companySettings.company_gst && (
-                <p className="font-bold text-gray-900 mt-0.5">GSTIN: {companySettings.company_gst} (Tax Invoice)</p>
+                <p className="font-bold text-gray-900 mt-0.5">GSTIN: {companySettings.company_gst}</p>
               )}
             </div>
           </div>
           
-          <div className="text-left sm:text-right font-sans print:text-[11px]">
-            <h2 className="text-xl font-extrabold text-gray-950 uppercase tracking-wide print:text-base print:mb-0.5">TAX INVOICE</h2>
-            <div className="text-xs mt-1 space-y-0.5 print:text-[11px] print:space-y-0.5 print:mt-0.5">
+          <div className="text-left sm:text-right print:text-right font-sans flex-shrink-0 bg-gray-50/70 sm:bg-transparent px-2.5 py-1.5 sm:p-0 rounded border sm:border-0 border-gray-200 print:text-[10.5px]">
+            <div className="text-xs space-y-0.5 print:text-[10.5px] print:space-y-0.5">
               <p className="text-gray-700">Invoice Number: <span className="font-mono text-gray-950 font-bold">{companySettings.invoice_prefix || 'INV-2026-'}{(() => {
                 const startNo = companySettings.invoice_start_no !== undefined ? Number(companySettings.invoice_start_no) : 1001;
                 return startNo === 0 ? orderSeqNumber : startNo + orderSeqNumber - 1;

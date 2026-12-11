@@ -331,7 +331,7 @@ export default async function InvoicePage({ params }) {
             <h3 className="text-[11px] print:text-[10px] uppercase tracking-wider text-gray-700 font-bold mb-1">Billing Address</h3>
             <p className="font-bold text-gray-950 text-sm print:text-xs">{billing.name}</p>
             {billing.company && <p className="text-xs text-gray-800 font-semibold leading-tight">Company: {billing.company}</p>}
-            {billing.gst && <p className="text-xs text-gray-900 font-semibold font-mono leading-tight">GSTIN: {billing.gst}</p>}
+            <p className="text-xs text-gray-900 font-semibold font-mono leading-tight">GSTIN: {billing.gst || 'N/A'}</p>
             <p className="text-xs print:text-[11px] text-gray-800 mt-0.5 leading-snug">{billing.address || 'N/A'}</p>
             {billing.city && <p className="text-xs print:text-[11px] text-gray-800 mt-0.5">{billing.city}, {billing.state} - {billing.pincode}</p>}
             <p className="text-xs print:text-[11px] text-gray-900 mt-1 font-semibold">Phone: {billing.phone}</p>
